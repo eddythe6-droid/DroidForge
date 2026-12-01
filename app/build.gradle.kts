@@ -17,34 +17,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    val signingStorePath = System.getenv("DROIDFORGE_KEYSTORE_PATH").orEmpty()
-    val signingStorePassword = System.getenv("DROIDFORGE_KEYSTORE_PASSWORD").orEmpty()
-    val signingKeyAlias = System.getenv("DROIDFORGE_KEY_ALIAS").orEmpty()
-    val signingKeyPassword = System.getenv("DROIDFORGE_KEY_PASSWORD").orEmpty()
-
-    val hasStableSigning = listOf(
-        signingStorePath, signingStorePassword, signingKeyAlias, signingKeyPassword
-    ).all { it.isNotBlank() }
-
-    signingConfigs {
-        if (hasStableSigning) {
-            create("stableDebug") {
-                storeFile = file(signingStorePath)
-                storePassword = signingStorePassword
-                keyAlias = signingKeyAlias
-                keyPassword = signingKeyPassword
-            }
-        }
-    }
-
-    buildTypes {
-        getByName("debug") {
-            if (hasStableSigning) {
-                signingConfig = signingConfigs.getByName("stableDebug")
-            }
-        }
-    }
-
     buildFeatures { compose = true }
 
     compileOptions {
