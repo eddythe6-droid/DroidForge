@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Terminal
@@ -15,12 +14,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import com.droidforge.apk.inspector.ApkInspectionProgress
+import com.droidforge.core.LogLevel
 import kotlinx.coroutines.launch
 import ru.droidforge.data.ApkAnalyzer
 import ru.droidforge.data.HistoryStore
@@ -42,30 +41,57 @@ fun DroidForgeApp() {
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             selectedUri = uri
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            nav.navigate("home")
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            error = null
+            nav.navigate("home") { launchSingleTop = true }
         }
     }
+
     fun analyze(uri: Uri) {
         if (busy) return
         busy = true
         error = null
-        OperationLog.add(ru.droidforge.data.LogLevel.INFO, "Начат анализ APK")
+        val operationId = OperationLog.newOperationId()
+        OperationLog.add(LogLevel.INFO, "Начат анализ APK", operationId = operationId)
+
         scope.launch {
-            runCatching { ApkAnalyzer(context).analyze(uri) }
-                .onSuccess { report ->
-                    history.add(report)
-                    OperationLog.add(ru.droidforge.data.LogLevel.INFO, "Анализ завершён", report.packageName)
-                    CurrentReport.value = report
-                    nav.navigate("results")
+            var lastStage: ApkInspectionProgress.Stage? = null
+            runCatching {
+                ApkAnalyzer(context).analyze(uri) { progress ->
+                    if (progress.stage != lastStage) {
+                        lastStage = progress.stage
+                        OperationLog.add(
+                            LogLevel.INFO,
+                            when (progress.stage) {
+                                ApkInspectionProgress.Stage.COPYING -> "Копирование APK во временное хранилище"
+                                ApkInspectionProgress.Stage.READING_ARCHIVE -> "Проверка ZIP-структуры"
+                                ApkInspectionProgress.Stage.PARSING_MANIFEST -> "Чтение AndroidManifest.xml"
+                                ApkInspectionProgress.Stage.COMPLETE -> "Анализ завершён"
+                            },
+                            operationId = operationId
+                        )
+                    }
                 }
-                .onFailure {
-                    error = it.message ?: "Не удалось выполнить анализ"
-                    OperationLog.add(ru.droidforge.data.LogLevel.ERROR, "Ошибка анализа", error)
-                }
+            }.onSuccess { report ->
+                history.add(report)
+                OperationLog.add(
+                    LogLevel.INFO,
+                    "Получены метаданные приложения",
+                    "${report.packageName} • SHA-256: ${report.sha256.take(16)}…",
+                    operationId
+                )
+                CurrentReport.value = report
+                nav.navigate("results")
+            }.onFailure { failure ->
+                error = failure.message ?: "Не удалось выполнить анализ"
+                OperationLog.add(LogLevel.ERROR, "Ошибка анализа APK", error, operationId)
+            }
             busy = false
         }
     }
@@ -79,7 +105,13 @@ fun DroidForgeApp() {
                     tabs.forEach { tab ->
                         NavigationBarItem(
                             selected = current == tab.route,
-                            onClick = { nav.navigate(tab.route) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true } },
+                            onClick = {
+                                nav.navigate(tab.route) {
+                                    popUpTo("home") { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
                             icon = { androidx.compose.material3.Icon(tab.icon, contentDescription = null) },
                             label = { androidx.compose.material3.Text(tab.label) }
                         )
@@ -90,8 +122,12 @@ fun DroidForgeApp() {
     ) { padding ->
         NavHost(navController = nav, startDestination = "home", modifier = Modifier.padding(padding)) {
             composable("home") {
-                HomeScreen(selectedUri, busy, error, onPick = { picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream")) },
-                    onAnalyze = { selectedUri?.let(::analyze) }, onClearError = { error = null })
+                HomeScreen(
+                    selectedUri, busy, error,
+                    onPick = { picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream")) },
+                    onAnalyze = { selectedUri?.let(::analyze) },
+                    onClearError = { error = null }
+                )
             }
             composable("history") { HistoryScreen(history.read()) }
             composable("journal") { JournalScreen() }
