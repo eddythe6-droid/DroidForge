@@ -18,10 +18,10 @@
 
 ## Разработчик №3 — APK-инструменты
 - Задачи: DF-003 / DF-006.
-- Статус: RESEARCH SUBMITTED — PR #4.
-- Результат: подготовлено исследование Android-совместимости JADX/Apktool/Smali и предварительный APK inspection API.
-- Тесты: runtime-совместимость на API 28/35, размеры зависимостей и профили памяти не проверены.
-- Блокеры: требуется реализация собственного APK reader и runtime-spike библиотек.
+- Статус: IMPLEMENTATION SUBMITTED — ветка `developer-3-apk-tools`.
+- Результат: добавлен модуль `:apk-inspector`: потоковое копирование URI с лимитом размера, безопасная ZIP-инвентаризация, multidex, binary Manifest через PackageManager, package/version/SDK/permissions/components, интерфейсы адаптеров JADX/Apktool/Smali.
+- Тесты: добавлены JUnit/Robolectric unit tests для ZIP-ограничений и преобразования Manifest metadata; результат GitHub Actions ожидается.
+- Ограничения: MainActivity не изменялась; подключение экрана к API и runtime-spike внешних декомпиляторов остаются отдельными этапами.
 
 ## Правила статусов
 Исследование/предложение не равно реализации. Не отмечать задачу DONE без кода, тестов и проверяемого результата.
