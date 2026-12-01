@@ -53,7 +53,7 @@ class ApkAnalyzer(private val context: Context) {
             }
             val minSdk = if (Build.VERSION.SDK_INT >= 24) info.applicationInfo?.minSdkVersion else null
             val targetSdk = info.applicationInfo?.targetSdkVersion
-            val versionCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+            val versionCode = readVersionCode(info)
             ApkReport(
                 uri.toString(), displayName, temp.length(), info.packageName, appName,
                 info.versionName ?: "не указана", versionCode, minSdk, targetSdk,
@@ -61,6 +61,9 @@ class ApkAnalyzer(private val context: Context) {
             )
         } finally { temp.delete() }
     }
+
+    @Suppress("DEPRECATION")
+    private fun readVersionCode(info: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 
     private fun queryName(uri: Uri): String? = runCatching {
         context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
