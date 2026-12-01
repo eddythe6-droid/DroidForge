@@ -2,6 +2,7 @@ package com.droidforge.apk.inspector.model
 
 data class ApkInspectionReport(
     val sourceName: String,
+    val applicationLabel: String,
     val fileSizeBytes: Long,
     val packageName: String,
     val versionName: String?,
@@ -12,7 +13,9 @@ data class ApkInspectionReport(
     val requestedPermissions: List<String>,
     val components: List<ApkComponent>,
     val dexFiles: List<DexFileInfo>,
-    val archiveEntryCount: Int
+    val nativeLibraries: List<String>,
+    val archiveEntryCount: Int,
+    val sha256: String
 )
 
 data class ApkComponent(
