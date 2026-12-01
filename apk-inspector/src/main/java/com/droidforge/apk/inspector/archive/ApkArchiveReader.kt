@@ -115,11 +115,12 @@ class ApkArchiveReader(
     }
 
     private fun validateEntryName(name: String) {
-        val segments = name.replace('\\\\', '/').split('/')
+        val backslash = 92.toChar()
+        val segments = name.replace(backslash, '/').split('/')
         val unsafe = name.startsWith('/') ||
-            name.startsWith('\\\\') ||
-            name.contains('\\\\') ||
-            name.indexOf('\\u0000') >= 0 ||
+            name.startsWith(backslash.toString()) ||
+            name.contains(backslash) ||
+            name.indexOf(0.toChar()) >= 0 ||
             Regex("^[A-Za-z]:").containsMatchIn(name) ||
             segments.any { it == ".." }
         if (unsafe) {
