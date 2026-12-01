@@ -1,6 +1,7 @@
 package com.droidforge.apk.inspector.manifest
 
 import android.content.pm.ComponentInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import com.droidforge.apk.inspector.ApkInspectionError
@@ -44,12 +45,17 @@ class AndroidManifestReader(
             "Android не смог разобрать AndroidManifest.xml"
         )
 
+        return ManifestMetadataMapper.from(packageInfo)
+    }
+}
+
+internal object ManifestMetadataMapper {
+    fun from(packageInfo: PackageInfo): ManifestMetadata {
         val appInfo = packageInfo.applicationInfo
             ?: throw ApkInspectionException(
                 ApkInspectionError.MANIFEST_PARSE_FAILED,
                 "В Manifest отсутствует application metadata"
             )
-
         val packageName = packageInfo.packageName
             ?: throw ApkInspectionException(
                 ApkInspectionError.MANIFEST_PARSE_FAILED,
