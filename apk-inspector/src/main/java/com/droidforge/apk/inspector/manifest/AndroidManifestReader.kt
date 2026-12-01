@@ -45,7 +45,19 @@ class AndroidManifestReader(
             "Android не смог разобрать AndroidManifest.xml"
         )
 
-        return ManifestMetadataMapper.from(packageInfo)
+        val appInfo = packageInfo.applicationInfo
+            ?: throw ApkInspectionException(
+                ApkInspectionError.MANIFEST_PARSE_FAILED,
+                "В Manifest отсутствует application metadata"
+            )
+        appInfo.sourceDir = apkPath
+        appInfo.publicSourceDir = apkPath
+        val metadata = ManifestMetadataMapper.from(packageInfo)
+        val label = runCatching { packageManager.getApplicationLabel(appInfo).toString() }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: metadata.packageName
+        return metadata.copy(applicationLabel = label)
     }
 }
 
@@ -64,6 +76,7 @@ internal object ManifestMetadataMapper {
 
         return ManifestMetadata(
             packageName = packageName,
+            applicationLabel = packageName,
             versionName = packageInfo.versionName,
             versionCode = packageInfo.longVersionCode,
             minSdkVersion = appInfo.minSdkVersion,
@@ -98,6 +111,7 @@ internal object ManifestMetadataMapper {
 
 data class ManifestMetadata(
     val packageName: String,
+    val applicationLabel: String,
     val versionName: String?,
     val versionCode: Long,
     val minSdkVersion: Int,
