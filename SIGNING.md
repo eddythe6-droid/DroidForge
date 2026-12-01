@@ -1,60 +1,34 @@
-# Постоянная подпись APK DroidForge
+# Подпись APK DroidForge
 
-CI подписывает debug APK постоянным ключом, восстановленным из GitHub Actions Secrets. Файл keystore и пароли не должны попадать в Git.
+## Текущий режим CI
 
-## 1. Создать ключ
+GitHub Actions собирает `debug` APK со стандартным debug signing config Android Gradle Plugin. Это позволяет собирать и тестировать приложение без ручной настройки GitHub Secrets.
 
-На компьютере с установленным JDK выполните:
+**Ограничение:** GitHub-hosted runner не гарантирует сохранность стандартного debug keystore между разными запусками. Поэтому подпись APK из разных запусков может отличаться, и Android может отказать в установке поверх предыдущей версии.
 
-```bash
-keytool -genkeypair -v \
-  -keystore droidforge-release.jks \
-  -alias droidforge \
-  -keyalg RSA -keysize 4096 -validity 10000
-```
+## Постоянная подпись
 
-Задайте надёжный пароль хранилища и ключа. Запомните alias (в примере `droidforge`) и оба пароля. Сделайте резервную копию `droidforge-release.jks` в надёжном месте. Потеря приватного ключа означает невозможность выпускать обновления с той же подписью.
+Для стабильных обновлений нужен один приватный keystore, доступный workflow при каждой сборке. Правильный способ — хранить keystore и пароли в GitHub Actions Secrets (или в другом закрытом secret manager), а не в публичном репозитории.
 
-## 2. Получить Base64
+Не помещайте приватный keystore, пароль или Base64 keystore в публичную ветку: любой пользователь сможет подписывать поддельные APK тем же сертификатом. Это опасно даже для debug приложения, если APK распространяется среди пользователей.
 
-Linux/macOS:
-```bash
-base64 -w 0 droidforge-release.jks > droidforge-keystore-base64.txt
-```
+### Требуемые GitHub Secrets
 
-macOS, если `-w` не поддерживается:
-```bash
-base64 < droidforge-release.jks | tr -d '\\n' > droidforge-keystore-base64.txt
-```
+- `DROIDFORGE_KEYSTORE_BASE64`
+- `DROIDFORGE_KEYSTORE_PASSWORD`
+- `DROIDFORGE_KEY_ALIAS`
+- `DROIDFORGE_KEY_PASSWORD`
 
-PowerShell:
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("droidforge-release.jks")) | Set-Content -NoNewline droidforge-keystore-base64.txt
-```
+Secrets может добавить только владелец или администратор репозитория через **Settings → Secrets and variables → Actions**. Подключённый GitHub App в текущей конфигурации не предоставляет доступ к управлению Secrets.
 
-## 3. Добавить GitHub Secrets
-
-Откройте репозиторий **Settings → Secrets and variables → Actions → New repository secret** и создайте:
-
-| Secret | Значение |
-|---|---|
-| `DROIDFORGE_KEYSTORE_BASE64` | Полное содержимое файла `droidforge-keystore-base64.txt` |
-| `DROIDFORGE_KEYSTORE_PASSWORD` | Пароль keystore |
-| `DROIDFORGE_KEY_ALIAS` | Alias, например `droidforge` |
-| `DROIDFORGE_KEY_PASSWORD` | Пароль ключа |
-
-Не отправляйте эти значения в Issues, Pull Requests, коммиты или обычные сообщения. Не загружайте сам keystore в репозиторий.
-
-## 4. Сборка
-
-Workflow DroidForge CI завершится ошибкой до сборки APK, если любой из четырёх Secrets отсутствует. После добавления Secrets запустите Actions повторно. Временный debug-ключ GitHub runner не используется для CI APK.
-
-## 5. Проверить сертификат
+## Проверка сертификата
 
 ```bash
 apksigner verify --print-certs app-debug.apk
 ```
 
-Сравните SHA-256 digest сертификата у двух APK. Он должен совпадать. Не путайте SHA-256 самого APK-файла с SHA-256 сертификата.
+Сравнивайте SHA-256 digest сертификата у APK, а не SHA-256 самого APK-файла.
 
-> Важно: этот ключ задаёт подпись будущих CI-сборок. Он не может автоматически совпасть с сертификатом уже установленного APK, если приватный ключ старой сборки был потерян. Для проверки старого APK нужно сравнить сертификаты до удаления приложения.
+## Уже установленная версия
+
+Если сертификат новой сборки отличается от установленного APK, обновить приложение поверх старой установки нельзя. Android потребует удалить старую версию и установить новую. После этого для беспроблемных обновлений нужен постоянный keystore.
