@@ -10,7 +10,7 @@
 - `logging`: публикация, ограниченное хранение и экспорт событий (следующий этап; UI не владеет retention).
 
 ## Реализованная основа
-Текущий Gradle-проект содержит `:app` и `:core-model`. Остальные модули добавляются только вместе с работающей реализацией и тестами. Минимальная версия Android — API 28; compile/target SDK — 35; JDK — 17.
+Текущий Gradle-проект содержит `:app`, `:core-model` и `:apk-inspector`. Модуль `:apk-inspector` реализует ограниченное чтение ZIP-контейнера, inventory DEX и чтение бинарного Manifest через Android PackageManager; UI пока не переподключён к новому API. Минимальная версия Android — API 28; compile/target SDK — 35; JDK — 17.
 
 ## Канонические общие модели
 Пакет `com.droidforge.core`:
@@ -34,7 +34,7 @@ Domain-facing API должны использовать `OperationId`, `Operatio
 Операции выполняются вне main thread, сообщают прогресс и структурированные события, поддерживают отмену где возможно, возвращают типизированный результат/ошибку. Исходный APK неизменен; модификации только в рабочей копии. Для недоверенных архивов обязательны лимиты записей/распакованного размера/коэффициента сжатия, защита от path traversal, безопасный XML и очистка временных файлов.
 
 ## Открытые решения
-- Реализация APK container reader и binary XML parser.
+- Интеграция `ApkInspector` в экран анализа APK через ViewModel/domain API.
 - OperationRepository/LogEventSource persistence и retention.
 - Практические runtime-проверки Smali/dexlib2, JADX core и Apktool.
 - Формат отчёта аудита и правила безопасности.
