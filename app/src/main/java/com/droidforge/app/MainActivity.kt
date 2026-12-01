@@ -174,7 +174,7 @@ private fun inspectApk(context: android.content.Context, uri: Uri): ApkReport {
         if (cursor.moveToFirst()) cursor.getString(0) else null
     } ?: "selected.apk"
     val tempFile = File.createTempFile("droidforge-", ".apk", context.cacheDir)
-    try {
+    return try {
         resolver.openInputStream(uri)?.use { input ->
             tempFile.outputStream().use { output -> input.copyTo(output) }
         } ?: error("Файл недоступен для чтения")
