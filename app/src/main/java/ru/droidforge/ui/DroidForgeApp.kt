@@ -59,7 +59,7 @@ fun DroidForgeApp() {
                 .onSuccess { report ->
                     history.add(report)
                     OperationLog.add(ru.droidforge.data.LogLevel.INFO, "Анализ завершён", report.packageName)
-                    nav.currentBackStackEntry?.savedStateHandle?.set("report", report)
+                    CurrentReport.value = report
                     nav.navigate("results")
                 }
                 .onFailure {
@@ -96,7 +96,7 @@ fun DroidForgeApp() {
             composable("history") { HistoryScreen(history.read()) }
             composable("journal") { JournalScreen() }
             composable("results") {
-                val report = nav.previousBackStackEntry?.savedStateHandle?.get<ru.droidforge.data.ApkReport>("report")
+                val report = CurrentReport.value
                 if (report != null) ResultsScreen(report, onBack = { nav.popBackStack() })
                 else EmptyResultsScreen(onBack = { nav.popBackStack() })
             }
