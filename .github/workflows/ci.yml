@@ -34,7 +34,6 @@ jobs:
     name: Android debug build and unit tests
     runs-on: ubuntu-latest
     needs: repository-check
-    if: hashFiles('settings.gradle.kts', 'app/build.gradle.kts') != ''
     steps:
       - name: Checkout
         uses: actions/checkout@v4
