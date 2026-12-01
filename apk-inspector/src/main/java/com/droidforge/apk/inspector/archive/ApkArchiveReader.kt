@@ -135,6 +135,6 @@ class ApkArchiveReader(
         name.removePrefix("classes").removeSuffix(".dex").ifEmpty { "1" }.toIntOrNull() ?: Int.MAX_VALUE
 
     private companion object {
-        val DEX_PATTERN = Regex("classes(\\\\d*)\\\\.dex")
+        val DEX_PATTERN = Regex("classes([0-9]*)[.]dex")
     }
 }
