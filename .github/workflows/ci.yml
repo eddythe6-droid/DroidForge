@@ -2,7 +2,7 @@ name: DroidForge CI
 
 on:
   push:
-    branches: [main, developer-1-foundation, developer-2, developer-3]
+    branches: [main, developer-1-foundation, developer-1-apk-picker, developer-2, developer-3, developer-3-apk-tools]
   pull_request:
     branches: [main]
   workflow_dispatch:
