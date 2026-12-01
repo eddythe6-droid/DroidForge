@@ -47,27 +47,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Restore persistent APK signing key
-        shell: bash
-        env:
-          KEYSTORE_BASE64: ${{ secrets.DROIDFORGE_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.DROIDFORGE_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.DROIDFORGE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.DROIDFORGE_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          : "${KEYSTORE_BASE64:?Missing GitHub Secret DROIDFORGE_KEYSTORE_BASE64}"
-          : "${KEYSTORE_PASSWORD:?Missing GitHub Secret DROIDFORGE_KEYSTORE_PASSWORD}"
-          : "${KEY_ALIAS:?Missing GitHub Secret DROIDFORGE_KEY_ALIAS}"
-          : "${KEY_PASSWORD:?Missing GitHub Secret DROIDFORGE_KEY_PASSWORD}"
-          KEYSTORE_PATH="$RUNNER_TEMP/droidforge-signing.jks"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-          test -s "$KEYSTORE_PATH"
-          echo "DROIDFORGE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-          echo "DROIDFORGE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "DROIDFORGE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "DROIDFORGE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-          echo "Persistent signing key restored (secret values are not printed)."
       - name: Validate Gradle configuration
         run: gradle tasks --no-daemon
       - name: Run unit tests
