@@ -20,7 +20,7 @@
 - Задачи: DF-003 / DF-006.
 - Статус: IMPLEMENTATION SUBMITTED — ветка `developer-3-apk-tools`.
 - Результат: добавлен модуль `:apk-inspector`: потоковое копирование URI с лимитом размера, безопасная ZIP-инвентаризация, multidex, binary Manifest через PackageManager, package/version/SDK/permissions/components, интерфейсы адаптеров JADX/Apktool/Smali.
-- Тесты: добавлены JUnit/Robolectric unit tests для ZIP-ограничений и преобразования Manifest metadata; результат GitHub Actions ожидается.
+- Тесты: GitHub Actions run 46600891620 — APK inspector unit tests PASSED, Android library assembleDebug PASSED; AAR artifact опубликован (apk-inspector-debug-aar). В полном app job run 46600496787 найден отдельный блокер базовой ветки: MainActivity.kt:199 Missing return statement; этот файл не изменялся.
 - Ограничения: MainActivity не изменялась; подключение экрана к API и runtime-spike внешних декомпиляторов остаются отдельными этапами.
 
 ## Правила статусов
