@@ -1,8 +1,9 @@
 package ru.droidforge.ui
 
-import ru.droidforge.data.ApkReport
+import com.droidforge.apk.inspector.model.ApkInspectionReport
 
-/** Holds the most recent report while navigating between Compose destinations. */
+/** Latest immutable inspector report shared between navigation destinations. */
 object CurrentReport {
-    @Volatile var value: ApkReport? = null
+    @Volatile
+    var value: ApkInspectionReport? = null
 }
