@@ -1,30 +1,18 @@
 package ru.droidforge.data
 
-data class ApkComponent(val type: String, val name: String, val exported: Boolean)
+import com.droidforge.apk.inspector.model.ApkInspectionReport
 
-data class ApkReport(
-    val uri: String,
-    val fileName: String,
-    val sizeBytes: Long,
-    val packageName: String,
-    val appName: String,
-    val versionName: String,
-    val versionCode: Long,
-    val minSdk: Int?,
-    val targetSdk: Int?,
-    val permissions: List<String>,
-    val components: List<ApkComponent>,
-    val dexFiles: List<String>,
-    val nativeLibraries: List<String>,
-    val archiveEntries: Int,
-    val sha256: String
-) {
-    val exportedCount: Int get() = components.count { it.exported }
-    val riskCount: Int get() = permissions.count {
+/** UI consumes the canonical report emitted by :apk-inspector without duplicating its data model. */
+typealias ApkReport = ApkInspectionReport
+
+val ApkInspectionReport.exportedCount: Int
+    get() = components.count { it.exported }
+
+val ApkInspectionReport.riskCount: Int
+    get() = requestedPermissions.count {
         it.substringAfterLast('.').uppercase() in setOf(
             "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CONTACTS",
             "READ_CALL_LOG", "RECORD_AUDIO", "CAMERA", "ACCESS_FINE_LOCATION",
             "ACCESS_BACKGROUND_LOCATION", "REQUEST_INSTALL_PACKAGES"
         )
     }
-}
