@@ -23,6 +23,7 @@ data class ApkArchiveLimits(
 data class ApkArchiveInventory(
     val entryNames: List<String>,
     val dexFiles: List<DexFileInfo>,
+    val nativeLibraries: List<String>,
     val hasManifest: Boolean
 )
 
@@ -39,6 +40,7 @@ class ApkArchiveReader(
             ZipFile(apk).use { zip ->
                 val names = ArrayList<String>()
                 val dex = ArrayList<DexFileInfo>()
+                val nativeLibraries = ArrayList<String>()
                 val seen = HashSet<String>()
                 var totalUncompressed = 0L
                 var hasManifest = false
@@ -98,10 +100,13 @@ class ApkArchiveReader(
                     if (!entry.isDirectory && DEX_PATTERN.matches(entry.name)) {
                         dex += DexFileInfo(entry.name, size, compressed)
                     }
+                    if (!entry.isDirectory && entry.name.startsWith("lib/") && entry.name.endsWith(".so")) {
+                        nativeLibraries += entry.name
+                    }
                 }
 
                 dex.sortBy { dexIndex(it.entryName) }
-                return ApkArchiveInventory(names, dex, hasManifest)
+                return ApkArchiveInventory(names, dex, nativeLibraries.sorted(), hasManifest)
             }
         } catch (e: ApkInspectionException) {
             throw e
