@@ -4,7 +4,6 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +51,6 @@ class ManifestMetadataMapperTest {
         assertEquals(1, report.components.size)
         assertEquals("com.sample.MainActivity", report.components.single().name)
         assertTrue(report.components.single().exported)
-        assertFalse(report.components.single().permission.isNullOrBlank().not())
+        assertEquals("com.sample.ACCESS", report.components.single().permission)
     }
 }
