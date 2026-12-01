@@ -10,6 +10,7 @@ import com.droidforge.apk.inspector.model.ApkInspectionReport
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InterruptedIOException
+import java.security.MessageDigest
 
 data class ApkInspectionLimits(
     val maxInputBytes: Long = 512L * 1024L * 1024L,
@@ -57,7 +58,7 @@ class ApkInspector(
 
         val tempFile = File.createTempFile("droidforge-inspect-", ".apk", cacheDir)
         try {
-            copyBounded(uri, tempFile, isCancelled, onProgress)
+            val sha256 = copyBounded(uri, tempFile, isCancelled, onProgress)
             onProgress(ApkInspectionProgress(ApkInspectionProgress.Stage.READING_ARCHIVE))
             val inventory = ApkArchiveReader(limits.archiveLimits).read(tempFile)
             if (!inventory.hasManifest) {
@@ -73,6 +74,7 @@ class ApkInspector(
 
             return ApkInspectionReport(
                 sourceName = displayName,
+                applicationLabel = manifest.applicationLabel,
                 fileSizeBytes = tempFile.length(),
                 packageName = manifest.packageName,
                 versionName = manifest.versionName,
@@ -83,7 +85,9 @@ class ApkInspector(
                 requestedPermissions = manifest.requestedPermissions,
                 components = manifest.components,
                 dexFiles = inventory.dexFiles,
-                archiveEntryCount = inventory.entryNames.size
+                nativeLibraries = inventory.nativeLibraries,
+                archiveEntryCount = inventory.entryNames.size,
+                sha256 = sha256
             )
         } finally {
             tempFile.delete()
@@ -95,7 +99,8 @@ class ApkInspector(
         destination: File,
         isCancelled: () -> Boolean,
         onProgress: (ApkInspectionProgress) -> Unit
-    ) {
+    ): String {
+        val digest = MessageDigest.getInstance("SHA-256")
         val input = resolver.openInputStream(uri)
             ?: throw ApkInspectionException(
                 ApkInspectionError.SOURCE_UNAVAILABLE,
@@ -124,11 +129,13 @@ class ApkInspector(
                         )
                     }
                     output.write(buffer, 0, read)
+                    digest.update(buffer, 0, read)
                     total += read
                     onProgress(ApkInspectionProgress(ApkInspectionProgress.Stage.COPYING, total))
                 }
                 output.flush()
             }
         }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
     }
 }
