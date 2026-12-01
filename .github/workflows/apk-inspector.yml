@@ -1,0 +1,43 @@
+name: APK Inspector CI
+
+on:
+  push:
+    branches: [developer-3-apk-tools]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-inspector-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk-inspector:
+    name: APK inspector unit tests and library build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Run APK inspector unit tests
+        run: gradle :apk-inspector:testDebugUnitTest --no-daemon
+      - name: Build APK inspector Android library
+        run: gradle :apk-inspector:assembleDebug --no-daemon
+      - name: Upload APK inspector AAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-inspector-debug-aar
+          path: apk-inspector/build/outputs/aar/*.aar
+          if-no-files-found: error
+          retention-days: 14
