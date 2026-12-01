@@ -17,7 +17,7 @@ class ApkAnalyzer(private val context: Context) {
         val displayName = queryName(uri) ?: "application.apk"
         val temp = File.createTempFile("droidforge-", ".apk", context.cacheDir)
         try {
-            resolver.openInputStream(uri)?.use { input -> temp.outputStream().use(input::copyTo) }
+            resolver.openInputStream(uri)?.use { input -> temp.outputStream().use { output -> input.copyTo(output) } }
                 ?: error("Не удалось открыть выбранный APK")
             require(temp.length() > 0) { "Выбранный файл пуст" }
             require(temp.length() <= 1024L * 1024L * 1024L) { "Размер APK превышает 1 ГБ" }
