@@ -199,7 +199,7 @@ private fun Metric(label: String, value: String, modifier: Modifier = Modifier) 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(c.type, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.weight(1f))
-                    if (c.exported) AssistChip(onClick = {}, label = { Text("Экспортируется") })
+                    if (c.exported) Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(50)) { Text("Экспортируется", modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.onTertiaryContainer, style = MaterialTheme.typography.labelSmall) }
                 }
                 Text(c.name, style = MaterialTheme.typography.bodyMedium)
             }
