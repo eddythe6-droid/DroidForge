@@ -66,7 +66,7 @@ fun ApkResourceExplorerScreen() {
                         val temp = File.createTempFile("df-explorer-", ".apk", context.cacheDir)
                         try {
                             context.contentResolver.openInputStream(picked)?.use { input -> temp.outputStream().use { output -> copyBounded(input, output) } }
-                                ?: error("Не удалось открыть APK")
+                                ?: throw IllegalStateException("Не удалось открыть APK")
                             ZipFile(temp).use { zip ->
                                 val list = mutableListOf<ApkEntry>()
                                 val enumeration = zip.entries()
@@ -134,8 +134,8 @@ fun ApkResourceExplorerScreen() {
                                         context.contentResolver.openInputStream(source)?.use { input -> temp.outputStream().use { output -> input.copyTo(output) } }
                                             ?: error("Не удалось открыть APK")
                                         ZipFile(temp).use { zip ->
-                                            val z = zip.getEntry(entry.name) ?: error("Запись не найдена")
-                                            if (z.size > 1_048_576) error("Предпросмотр ограничен 1 МБ")
+                                            val z = zip.getEntry(entry.name) ?: throw IllegalStateException("Запись не найдена")
+                                            if (z.size > 1_048_576) throw IllegalStateException("Предпросмотр ограничен 1 МБ")
                                             zip.getInputStream(z).use { stream ->
                                                 val output = java.io.ByteArrayOutputStream()
                                                 val buffer = ByteArray(8192)
@@ -144,11 +144,11 @@ fun ApkResourceExplorerScreen() {
                                                     val count = stream.read(buffer)
                                                     if (count < 0) break
                                                     total += count
-                                                    if (total > 1_048_576) error("Предпросмотр ограничен 1 МБ")
+                                                    if (total > 1_048_576) throw IllegalStateException("Предпросмотр ограничен 1 МБ")
                                                     output.write(buffer, 0, count)
                                                 }
                                                 val bytes = output.toByteArray()
-                                                if (bytes.any { it == 0.toByte() }) error("Файл похож на бинарный; текстовый предпросмотр недоступен")
+                                                if (bytes.any { it == 0.toByte() }) throw IllegalStateException("Файл похож на бинарный; текстовый предпросмотр недоступен")
                                                 bytes.toString(Charsets.UTF_8)
                                             }
                                         }
