@@ -113,6 +113,7 @@ fun DexWorkbenchScreen() {
     val rows = when (mode) {
         "Классы" -> current?.classes.orEmpty()
         "Методы" -> current?.methods.orEmpty()
+        "Поля" -> current?.fields.orEmpty()
         else -> current?.strings.orEmpty()
     }
     val filtered = remember(rows, query) {
@@ -172,7 +173,7 @@ fun DexWorkbenchScreen() {
                 Text("⚠ $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("Строки", "Классы", "Методы").forEach { tab ->
+                listOf("Строки", "Классы", "Методы", "Поля").forEach { tab ->
                     FilterChip(mode == tab, { mode = tab; query = "" }, { Text(tab) })
                 }
             }
@@ -189,7 +190,7 @@ fun DexWorkbenchScreen() {
                 }
             }
         } else {
-            Text("Выбери APK — здесь появятся строки, классы и методы.", Modifier.padding(top = 12.dp))
+            Text("Выбери APK — здесь появятся строки, классы, методы с параметрами и поля.", Modifier.padding(top = 12.dp))
         }
     }
 }
