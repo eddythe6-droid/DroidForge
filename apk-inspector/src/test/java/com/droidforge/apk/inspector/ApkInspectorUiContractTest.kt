@@ -1,38 +1,62 @@
 package com.droidforge.apk.inspector
 
-import android.net.Uri
+import com.droidforge.apk.inspector.model.ApkInspectionReport
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class ApkInspectorUiContractTest {
     @Test
-    fun inspectSafelyReturnsTypedFailureForUnavailableSafUri() {
-        val inspector = ApkInspector(RuntimeEnvironment.getApplication())
-        val result = inspector.inspectSafely(
-            Uri.parse("content://com.droidforge.test.missing/not-an-apk")
+    fun successPassesCompleteReportToUiWithoutCopyingOrLoss() {
+        val report = ApkInspectionReport(
+            sourceName = "sample.apk",
+            fileSizeBytes = 1024,
+            packageName = "com.sample.app",
+            versionName = "1.2.3",
+            versionCode = 123L,
+            minSdkVersion = 28,
+            targetSdkVersion = 35,
+            compileSdkVersion = 35,
+            requestedPermissions = listOf("android.permission.INTERNET"),
+            components = emptyList(),
+            dexFiles = emptyList(),
+            archiveEntryCount = 4
         )
 
-        assertTrue(result is ApkInspectionResult.Failure)
-        assertEquals(
-            ApkInspectionError.SOURCE_UNAVAILABLE,
-            (result as ApkInspectionResult.Failure).error
-        )
+        val result = runInspectionSafely { report }
+
+        assertTrue(result is ApkInspectionResult.Success)
+        assertSame(report, (result as ApkInspectionResult.Success).report)
+        assertEquals("com.sample.app", result.report.packageName)
+        assertEquals(35, result.report.targetSdkVersion)
     }
 
     @Test
-    fun inspectionFailureMessageIsSafeForUiRendering() {
-        val inspector = ApkInspector(RuntimeEnvironment.getApplication())
-        val result = inspector.inspectSafely(
-            Uri.parse("content://com.droidforge.test.missing/not-an-apk")
-        ) as ApkInspectionResult.Failure
+    fun typedInspectionErrorsBecomeUiSafeFailures() {
+        val result = runInspectionSafely {
+            throw ApkInspectionException(
+                ApkInspectionError.MANIFEST_PARSE_FAILED,
+                "Manifest не читается"
+            )
+        }
 
+        assertTrue(result is ApkInspectionResult.Failure)
+        assertEquals(
+            ApkInspectionError.MANIFEST_PARSE_FAILED,
+            (result as ApkInspectionResult.Failure).error
+        )
+        assertEquals("Manifest не читается", result.message)
+    }
+
+    @Test
+    fun unexpectedIoErrorsDoNotEscapeToUi() {
+        val result = runInspectionSafely {
+            throw java.io.IOException("storage unavailable")
+        }
+
+        assertTrue(result is ApkInspectionResult.Failure)
+        assertEquals(ApkInspectionError.IO_FAILURE, (result as ApkInspectionResult.Failure).error)
         assertTrue(result.message.isNotBlank())
     }
 }
