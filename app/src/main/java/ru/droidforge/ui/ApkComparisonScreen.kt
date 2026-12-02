@@ -132,10 +132,19 @@ private fun buildComparison(a: ApkInspectionReport, b: ApkInspectionReport): Lis
     add("Подпись", "Срок действия сертификата", a.signing?.certificateNotAfter, b.signing?.certificateNotAfter)
     val oldPerms = a.requestedPermissions.toSet()
     val newPerms = b.requestedPermissions.toSet()
-    add("Разрешения", "Всего в A", oldPerms.size, oldPerms.size)
-    add("Разрешения", "Всего в B", newPerms.size, newPerms.size)
+    add("Разрешения", "Количество запрошенных разрешений", oldPerms.size, newPerms.size)
+    add("Разрешения", "Чувствительные разрешения", oldPerms.count { it.substringAfterLast('.').uppercase() in setOf("READ_SMS", "SEND_SMS", "RECORD_AUDIO", "CAMERA", "READ_CONTACTS", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "REQUEST_INSTALL_PACKAGES") }, newPerms.count { it.substringAfterLast('.').uppercase() in setOf("READ_SMS", "SEND_SMS", "RECORD_AUDIO", "CAMERA", "READ_CONTACTS", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "REQUEST_INSTALL_PACKAGES") })
     (oldPerms - newPerms).sorted().forEach { add("Удалённые разрешения", it, "Есть", "Нет") }
     (newPerms - oldPerms).sorted().forEach { add("Добавленные разрешения", it, "Нет", "Есть") }
+    add("Компоненты", "Всего компонентов", a.components.size, b.components.size)
+    add("Компоненты", "Экспортируемые компоненты", a.components.count { it.exported }, b.components.count { it.exported })
+    add("Компоненты", "Отключённые компоненты", a.components.count { !it.enabled }, b.components.count { !it.enabled })
+    add("Компоненты", "Activities", a.components.count { it.type.name == "ACTIVITY" }, b.components.count { it.type.name == "ACTIVITY" })
+    add("Компоненты", "Services", a.components.count { it.type.name == "SERVICE" }, b.components.count { it.type.name == "SERVICE" })
+    add("Компоненты", "Receivers", a.components.count { it.type.name == "RECEIVER" }, b.components.count { it.type.name == "RECEIVER" })
+    add("Компоненты", "Providers", a.components.count { it.type.name == "PROVIDER" }, b.components.count { it.type.name == "PROVIDER" })
+    add("Компоненты", "Компоненты с отдельным permission", a.components.count { !it.permission.isNullOrBlank() }, b.components.count { !it.permission.isNullOrBlank() })
+    add("Компоненты", "Компоненты с отдельным process", a.components.count { !it.processName.isNullOrBlank() }, b.components.count { !it.processName.isNullOrBlank() })
     val oldComponents = a.components.associateBy { "${it.type}:${it.name}" }
     val newComponents = b.components.associateBy { "${it.type}:${it.name}" }
     (oldComponents.keys - newComponents.keys).sorted().forEach { add("Удалённые компоненты", it, "Есть", "Нет") }
@@ -147,6 +156,9 @@ private fun buildComparison(a: ApkInspectionReport, b: ApkInspectionReport): Lis
         add("Компонент", "$key • permission", x.permission, y.permission)
         add("Компонент", "$key • process", x.processName, y.processName)
     }
+    add("DEX", "Общий распакованный размер DEX", a.dexFiles.sumOf { it.uncompressedSizeBytes }, b.dexFiles.sumOf { it.uncompressedSizeBytes })
+    add("DEX", "Общий сжатый размер DEX", a.dexFiles.sumOf { it.compressedSizeBytes }, b.dexFiles.sumOf { it.compressedSizeBytes })
+    add("DEX", "Средний размер DEX", a.dexFiles.map { it.uncompressedSizeBytes }.average().takeIf { it.isFinite() }?.toLong(), b.dexFiles.map { it.uncompressedSizeBytes }.average().takeIf { it.isFinite() }?.toLong())
     val oldDex = a.dexFiles.associateBy { it.entryName }
     val newDex = b.dexFiles.associateBy { it.entryName }
     (oldDex.keys - newDex.keys).sorted().forEach { add("DEX удалён", it, "Есть", "Нет") }
@@ -155,6 +167,11 @@ private fun buildComparison(a: ApkInspectionReport, b: ApkInspectionReport): Lis
         add("DEX", "$key • распакованный размер", oldDex.getValue(key).uncompressedSizeBytes, newDex.getValue(key).uncompressedSizeBytes)
         add("DEX", "$key • сжатый размер", oldDex.getValue(key).compressedSizeBytes, newDex.getValue(key).compressedSizeBytes)
     }
+    add("Библиотеки", "Количество ABI", a.nativeLibraries.map { it.substringBefore('/') }.distinct().size, b.nativeLibraries.map { it.substringBefore('/') }.distinct().size)
+    add("Подпись", "Есть сведения о сертификате", a.signing != null, b.signing != null)
+    add("Подпись", "Несколько подписантов", a.signing?.multipleSigners, b.signing?.multipleSigners)
+    add("Подпись", "Серийный номер сертификата", a.signing?.certificateSerialNumber, b.signing?.certificateSerialNumber)
+    add("Подпись", "Сертификат действителен с", a.signing?.certificateNotBefore, b.signing?.certificateNotBefore)
     val oldLibs = a.nativeLibraries.toSet(); val newLibs = b.nativeLibraries.toSet()
     (oldLibs - newLibs).sorted().forEach { add("Библиотека удалена", it, "Есть", "Нет") }
     (newLibs - oldLibs).sorted().forEach { add("Библиотека добавлена", it, "Нет", "Есть") }
