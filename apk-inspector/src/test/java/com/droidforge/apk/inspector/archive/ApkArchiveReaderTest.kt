@@ -91,6 +91,19 @@ class ApkArchiveReaderTest {
     }
 
     @Test
+    fun capsZipEntryNameLengthBeforeRetainingNames() {
+        val apk = zip(("a".repeat(80) + ".txt") to byteArrayOf(1))
+        try {
+            val error = expectInspectionError {
+                ApkArchiveReader(ApkArchiveLimits(maxEntryNameBytes = 32)).read(apk)
+            }
+            assertEquals(ApkInspectionError.ENTRY_NAME_LIMIT_EXCEEDED, error.error)
+        } finally {
+            apk.delete()
+        }
+    }
+
+    @Test
     fun rejectsSuspiciousCompressionRatio() {
         val apk = zip("payload.bin" to ByteArray(32_000))
         try {
