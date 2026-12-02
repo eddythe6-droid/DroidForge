@@ -146,7 +146,8 @@ class ApkInspector(
         destination: File,
         isCancelled: () -> Boolean,
         onProgress: (ApkInspectionProgress) -> Unit
-    ) {
+    ): String {
+        val digest = MessageDigest.getInstance("SHA-256")
         val input = try {
             resolver.openInputStream(uri)
         } catch (e: Exception) {
