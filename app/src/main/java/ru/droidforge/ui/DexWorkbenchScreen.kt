@@ -69,6 +69,7 @@ fun DexWorkbenchScreen() {
                             ZipFile(temp).use { zip ->
                                 val entries = zip.entries().asSequence()
                                     .filter { !it.isDirectory && DEX_NAME.matches(it.name) }
+                                    .map { it.name }
                                     .sortedWith(compareBy<String> { dexOrdinal(it) }.thenBy { it })
                                     .take(MAX_DEX_FILES)
                                     .toList()
