@@ -50,9 +50,7 @@ object ApkSecurityAnalyzer {
                 ))
             }
         }
-        report.components.filter { it.exported && it.enabled && it.permission.isNullOrBlank() &&
-            !(it.type == ComponentType.PROVIDER && it.readPermission.isNullOrBlank().not() && it.writePermission.isNullOrBlank().not())
-        }.forEach { component ->
+        report.components.filter { it.type != ComponentType.PROVIDER && it.exported && it.enabled && it.permission.isNullOrBlank() }.forEach { component ->
             add(SecurityFinding(
                 id = "exported:${component.type}:${component.name}",
                 severity = FindingSeverity.MEDIUM,
@@ -63,13 +61,13 @@ object ApkSecurityAnalyzer {
             ))
         }
         report.components.filter { it.type == ComponentType.PROVIDER && it.exported && it.enabled &&
-            it.readPermission.isNullOrBlank() && it.writePermission.isNullOrBlank()
+            it.readPermission.isNullOrBlank() || it.writePermission.isNullOrBlank()
         }.forEach { component ->
             add(SecurityFinding(
                 id = "provider:${component.name}",
                 severity = FindingSeverity.HIGH,
                 title = "Открытый Content Provider",
-                description = "Экспортируемый провайдер не указывает отдельные разрешения чтения и записи.",
+                description = "Экспортируемый провайдер не защищает отдельно чтение и/или запись разрешениями.",
                 evidence = component.name,
                 recommendation = "Ограничьте доступ через readPermission/writePermission или отключите экспорт."
             ))
