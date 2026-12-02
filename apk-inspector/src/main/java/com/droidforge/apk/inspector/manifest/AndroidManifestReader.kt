@@ -45,79 +45,136 @@ class AndroidManifestReader(
             "Android не смог разобрать AndroidManifest.xml"
         )
 
-        return ManifestMetadataMapper.from(packageInfo)
+        return ManifestMetadataMapper.from(packageInfo.toParsedManifest())
     }
 }
 
-internal object ManifestMetadataMapper {
-    fun from(packageInfo: PackageInfo): ManifestMetadata {
-        val appInfo = packageInfo.applicationInfo
-            ?: throw ApkInspectionException(
-                ApkInspectionError.MANIFEST_PARSE_FAILED,
-                "В Manifest отсутствует application metadata"
+/** Android API conversion kept separate from the pure, JVM-testable metadata mapper. */
+private fun PackageInfo.toParsedManifest(): ParsedManifestMetadata {
+    val appInfo = applicationInfo
+        ?: throw ApkInspectionException(
+            ApkInspectionError.MANIFEST_PARSE_FAILED,
+            "В Manifest отсутствует application metadata"
+        )
+
+    val parsedComponents = buildList {
+        activities.orEmpty().forEach {
+            add(it.toParsedComponent(ComponentType.ACTIVITY, it.permission))
+        }
+        services.orEmpty().forEach {
+            add(it.toParsedComponent(ComponentType.SERVICE, it.permission))
+        }
+        receivers.orEmpty().forEach {
+            add(it.toParsedComponent(ComponentType.RECEIVER, it.permission))
+        }
+        providers.orEmpty().forEach {
+            add(
+                it.toParsedComponent(
+                    ComponentType.PROVIDER,
+                    it.readPermission ?: it.writePermission,
+                    it.readPermission,
+                    it.writePermission
+                )
             )
-        val packageName = packageInfo.packageName?.takeIf { it.isNotBlank() }
+        }
+    }
+
+    return ParsedManifestMetadata(
+        packageName = packageName,
+        versionName = versionName,
+        versionCode = longVersionCode,
+        minSdkVersion = appInfo.minSdkVersion,
+        targetSdkVersion = appInfo.targetSdkVersion,
+        compileSdkVersion = compileSdkVersionForRuntime(
+            Build.VERSION.SDK_INT,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) appInfo.compileSdkVersion else 0
+        ),
+        requestedPermissions = requestedPermissions?.toList().orEmpty(),
+        components = parsedComponents
+    )
+}
+
+private fun ComponentInfo.toParsedComponent(
+    type: ComponentType,
+    permissionValue: String?,
+    readPermissionValue: String? = null,
+    writePermissionValue: String? = null
+) = ParsedComponentMetadata(
+    name = name,
+    type = type,
+    exported = exported,
+    enabled = enabled,
+    permission = permissionValue,
+    processName = processName,
+    readPermission = readPermissionValue,
+    writePermission = writePermissionValue
+)
+
+/** compileSdkVersion is only exposed by Android framework APIs from API 31 onward. */
+internal fun compileSdkVersionForRuntime(runtimeApi: Int, compileSdkVersion: Int): Int? =
+    if (runtimeApi >= Build.VERSION_CODES.S) compileSdkVersion.takeIf { it > 0 } else null
+
+internal data class ParsedManifestMetadata(
+    val packageName: String?,
+    val versionName: String?,
+    val versionCode: Long,
+    val minSdkVersion: Int,
+    val targetSdkVersion: Int,
+    val compileSdkVersion: Int?,
+    val requestedPermissions: List<String?>,
+    val components: List<ParsedComponentMetadata>
+)
+
+internal data class ParsedComponentMetadata(
+    val name: String?,
+    val type: ComponentType,
+    val exported: Boolean,
+    val enabled: Boolean,
+    val permission: String?,
+    val processName: String?,
+    val readPermission: String? = null,
+    val writePermission: String? = null
+)
+
+internal object ManifestMetadataMapper {
+    fun from(parsed: ParsedManifestMetadata): ManifestMetadata {
+        val packageName = parsed.packageName?.takeIf { it.isNotBlank() }
             ?: throw ApkInspectionException(
                 ApkInspectionError.MANIFEST_PARSE_FAILED,
                 "Не удалось определить package name"
             )
-
-        val minSdk = appInfo.minSdkVersion.coerceAtLeast(1)
-        val targetSdk = appInfo.targetSdkVersion.takeIf { it > 0 } ?: minSdk
+        val minSdk = parsed.minSdkVersion.coerceAtLeast(1)
+        val targetSdk = parsed.targetSdkVersion.takeIf { it > 0 } ?: minSdk
 
         return ManifestMetadata(
             packageName = packageName,
-            versionName = packageInfo.versionName,
-            versionCode = packageInfo.longVersionCode,
+            versionName = parsed.versionName,
+            versionCode = parsed.versionCode,
             minSdkVersion = minSdk,
             targetSdkVersion = targetSdk,
-            compileSdkVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                appInfo.compileSdkVersion.takeIf { it > 0 }
-            } else null,
-            requestedPermissions = packageInfo.requestedPermissions
-                ?.asSequence()
-                ?.filter { it.isNotBlank() }
-                ?.distinct()
-                ?.sorted()
-                ?.toList()
-                .orEmpty(),
-            components = buildList {
-                packageInfo.activities.orEmpty().forEach {
-                    add(it.toApkComponent(ComponentType.ACTIVITY, it.permission))
+            compileSdkVersion = parsed.compileSdkVersion?.takeIf { it > 0 },
+            requestedPermissions = parsed.requestedPermissions
+                .filterNotNull()
+                .filter { it.isNotBlank() }
+                .distinct()
+                .sorted(),
+            components = parsed.components
+                .filter { !it.name.isNullOrBlank() }
+                .map {
+                    ApkComponent(
+                        name = it.name!!,
+                        type = it.type,
+                        exported = it.exported,
+                        enabled = it.enabled,
+                        permission = it.permission,
+                        processName = it.processName,
+                        readPermission = it.readPermission,
+                        writePermission = it.writePermission
+                    )
                 }
-                packageInfo.services.orEmpty().forEach {
-                    add(it.toApkComponent(ComponentType.SERVICE, it.permission))
-                }
-                packageInfo.receivers.orEmpty().forEach {
-                    add(it.toApkComponent(ComponentType.RECEIVER, it.permission))
-                }
-                packageInfo.providers.orEmpty().forEach {
-                    add(it.toApkComponent(
-                        ComponentType.PROVIDER,
-                        it.readPermission ?: it.writePermission,
-                        it.readPermission,
-                        it.writePermission
-                    ))
-                }
-            }.sortedWith(compareBy({ it.type.ordinal }, { it.name }))
+                .sortedWith(compareBy({ it.type.ordinal }, { it.name }))
         )
     }
-
-    private fun ComponentInfo.toApkComponent(
-        type: ComponentType,
-        permissionValue: String?,
-        readPermissionValue: String? = null,
-        writePermissionValue: String? = null
-    ) = ApkComponent(
-        name = name,
-        type = type,
-        exported = exported,
-        enabled = enabled,
-        permission = permissionValue,
-        processName = processName,
-        readPermission = readPermissionValue,
-        writePermission = writePermissionValue
-    )
 }
 
 data class ManifestMetadata(
