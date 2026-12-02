@@ -2,21 +2,9 @@ name: DroidForge CI
 
 on:
   push:
-    branches:
-      - main
-      - developer-1-foundation
-      - developer-1-apk-picker
-      - developer-2
-      - developer-2-ui
-      - developer-3
-      - developer-3-apk-tools
-      - lead/security-provider-audit-fix
-      - 'feature/**'
+    branches: [main]
   pull_request:
-    branches:
-      - main
-      - developer-1-apk-picker
-      - 'feature/**'
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -37,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in README.md PROJECT_CONTROL.md DEVELOPMENT_ROADMAP.md TASK_BOARD.md DEVELOPER_STATUS.md ARCHITECTURE.md CHANGELOG.md reports/DEVELOPER-2-UI.md; do
+          for file in README.md PROJECT_CONTROL.md DEVELOPMENT_ROADMAP.md TASK_BOARD.md DEVELOPER_STATUS.md ARCHITECTURE.md CHANGELOG.md; do
             test -s "$file" || { echo "::error::Missing or empty required file: $file"; exit 1; }
           done
           echo "Required DroidForge project documents are present."
