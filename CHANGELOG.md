@@ -12,3 +12,7 @@
 - Added app launch, Android system app-details shortcut, and package-name clipboard action.
 - Added version, version code, target SDK, requested permission count, enabled state, and last-update metadata.
 - Added package visibility declaration required for broad installed-app inventory on Android 11+.
+
+- Added direct export of an installed app's base APK through Android's document picker.
+- Added ZIP backup of base APK plus installed split APKs, preserving split filenames.
+- Added background streaming copy, destination error handling, sanitized suggested filenames, and export progress feedback.

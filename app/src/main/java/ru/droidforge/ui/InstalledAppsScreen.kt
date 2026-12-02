@@ -4,6 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +57,30 @@ fun InstalledAppsScreen() {
     var filter by remember { mutableStateOf("Все") }
     var newestFirst by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-
+    var exporting by remember { mutableStateOf(false) }
+    var pendingExport by remember { mutableStateOf<InstalledApp?>(null) }
+    val apkPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { uri ->
+        val selected = pendingExport
+        if (uri != null && selected != null) scope.launch {
+            exporting = true
+            runCatching { withContext(Dispatchers.IO) { repository.exportBaseApk(selected.packageName, uri) } }
+                .onSuccess { Toast.makeText(context, "APK сохранён (${formatExportBytes(it)})", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(context, it.message ?: "Ошибка экспорта APK", Toast.LENGTH_LONG).show() }
+            exporting = false
+        }
+        pendingExport = null
+    }
+    val bundlePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val selected = pendingExport
+        if (uri != null && selected != null) scope.launch {
+            exporting = true
+            runCatching { withContext(Dispatchers.IO) { repository.exportApkBundle(selected.packageName, uri) } }
+                .onSuccess { Toast.makeText(context, "Сохранено APK-файлов: $it", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(context, it.message ?: "Ошибка резервного копирования", Toast.LENGTH_LONG).show() }
+            exporting = false
+        }
+        pendingExport = null
+    }
     suspend fun refresh() {
         loading = true
         apps = withContext(Dispatchers.IO) { repository.load(includeSystem = true) }
@@ -105,6 +131,7 @@ fun InstalledAppsScreen() {
             Text("Найдено: ${visible.size}", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = { newestFirst = !newestFirst }) { Text(if (newestFirst) "Сначала новые" else "По названию") }
         }
+        if (exporting) Text("Экспорт APK…", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 6.dp))
         if (loading) {
             androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
         } else if (visible.isEmpty()) {
@@ -116,6 +143,12 @@ fun InstalledAppsScreen() {
                 items(visible, key = { it.packageName }) { app ->
                     InstalledAppCard(app, onLaunch = {
                         if (!repository.launch(app.packageName)) Toast.makeText(context, "У приложения нет точки запуска", Toast.LENGTH_SHORT).show()
+                    }, onExportApk = {
+                        pendingExport = app
+                        apkPicker.launch("${safeFileName(app.packageName)}.apk")
+                    }, onExportBundle = {
+                        pendingExport = app
+                        bundlePicker.launch("${safeFileName(app.packageName)}-backup.zip")
                     }, onDetails = { runCatching { repository.openSystemDetails(app.packageName) }.onFailure {
                         Toast.makeText(context, it.message ?: "Не удалось открыть настройки", Toast.LENGTH_SHORT).show()
                     } }, onCopy = { copyPackage(context, app.packageName) })
@@ -136,7 +169,7 @@ private fun SummaryPill(label: String, value: String) {
 }
 
 @Composable
-private fun InstalledAppCard(app: InstalledApp, onLaunch: () -> Unit, onDetails: () -> Unit, onCopy: () -> Unit) {
+private fun InstalledAppCard(app: InstalledApp, onLaunch: () -> Unit, onDetails: () -> Unit, onCopy: () -> Unit, onExportApk: () -> Unit, onExportBundle: () -> Unit) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -156,6 +189,10 @@ private fun InstalledAppCard(app: InstalledApp, onLaunch: () -> Unit, onDetails:
             Text("Обновлено: ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(app.lastUpdateTime))}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(if (app.enabled) "Состояние: включено" else "Состояние: отключено", style = MaterialTheme.typography.labelSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onExportApk) { Text("Сохранить APK") }
+                TextButton(onClick = onExportBundle) { Text("Все APK · ZIP") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (app.hasLaunchIntent) Button(onClick = onLaunch, modifier = Modifier.weight(1f)) { Text("Запустить") }
                 TextButton(onClick = onDetails) { Text("Настройки") }
                 TextButton(onClick = onCopy) { Text("Копировать ID") }
@@ -169,3 +206,8 @@ private fun copyPackage(context: Context, packageName: String) {
     clipboard.setPrimaryClip(ClipData.newPlainText("package", packageName))
     Toast.makeText(context, "Имя пакета скопировано", Toast.LENGTH_SHORT).show()
 }
+
+
+private fun safeFileName(value: String): String = value.replace(Regex("[^A-Za-z0-9._-]"), "_").take(100).ifBlank { "application" }
+
+private fun formatExportBytes(bytes: Long): String = when { bytes >= 1024L * 1024L -> "%.1f MB".format(bytes / (1024.0 * 1024.0)); bytes >= 1024L -> "%.1f KB".format(bytes / 1024.0); else -> "$bytes B" }
