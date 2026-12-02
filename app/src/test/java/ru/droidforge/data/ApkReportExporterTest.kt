@@ -36,7 +36,7 @@ class ApkReportExporterTest {
         val root = JSONObject(json)
 
         assertEquals("droidforge-report", root.getString("format"))
-        assertEquals(1, root.getInt("schemaVersion"))
+        assertEquals(2, root.getInt("schemaVersion"))
         assertEquals(report.sourceName, root.getString("sourceName"))
         assertTrue(root.isNull("versionName"))
         assertTrue(root.isNull("compileSdkVersion"))
@@ -46,5 +46,7 @@ class ApkReportExporterTest {
         assertEquals("classes.dex", root.getJSONArray("dexFiles").getJSONObject(0).getString("entryName"))
         assertEquals("lib/arm64-v8a/libdemo.so", root.getJSONArray("nativeLibraries").getString(0))
         assertEquals(report.sha256, root.getString("sha256"))
+        assertTrue(root.has("securityFindings"))
+        assertTrue(root.getJSONArray("securityFindings").length() > 0)
     }
 }
