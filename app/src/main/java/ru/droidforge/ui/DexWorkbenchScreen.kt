@@ -21,6 +21,8 @@ import ru.droidforge.dex.DexSummary
 import ru.droidforge.dex.DexBytecodeDisassembler
 import ru.droidforge.dex.DisassembledMethod
 import ru.droidforge.dex.DexAuditAnalyzer
+import ru.droidforge.dex.DexOpcodeAnalyzer
+import ru.droidforge.dex.DexMethodAnalyzer
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipFile
@@ -116,12 +118,26 @@ fun DexWorkbenchScreen() {
     val current = currentEntry?.second
     val bytecode = currentEntry?.third.orEmpty()
     val audit = current?.let { DexAuditAnalyzer.analyze(it) }
+    val opcodeMetrics = remember(bytecode) { DexOpcodeAnalyzer.analyze(bytecode) }
+    val methodMetrics = remember(bytecode) { DexMethodAnalyzer.summarize(bytecode) }
     val rows = when (mode) {
         "Классы" -> current?.classes.orEmpty()
         "Методы" -> current?.methods.orEmpty()
         "Поля" -> current?.fields.orEmpty()
         "Байт-код" -> bytecode.flatMap { method -> listOf(method.signature) + method.instructions.map { "  " + it } }
         "Аудит" -> audit?.findings.orEmpty().map { "[${it.severity}] ${it.title} — ${it.evidence}" }
+        "Статистика" -> listOf(
+            "Всего инструкций: ${opcodeMetrics.totalInstructions}",
+            "Переходы: ${opcodeMetrics.branchInstructions}",
+            "Вызовы методов: ${opcodeMetrics.invokeInstructions}",
+            "Доступ к полям: ${opcodeMetrics.fieldInstructions}",
+            "Константы: ${opcodeMetrics.constantInstructions}",
+            "Возвраты: ${opcodeMetrics.returnInstructions}",
+            "Неизвестные инструкции: ${opcodeMetrics.unknownInstructions}"
+        ) + opcodeMetrics.opcodeCounts.map { "${it.key}: ${it.value}" } +
+            methodMetrics.sortedByDescending { it.instructionCount }.take(100).map {
+                "${it.signature} — ${it.instructionCount} инструкций, ${it.branchCount} переходов, ${it.invokeCount} вызовов"
+            }
         else -> current?.strings.orEmpty()
     }
     val filtered = remember(rows, query) {
@@ -182,7 +198,7 @@ fun DexWorkbenchScreen() {
                 Text("⚠ $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("Строки", "Классы", "Методы", "Поля", "Байт-код", "Аудит").forEach { tab ->
+                listOf("Строки", "Классы", "Методы", "Поля", "Байт-код", "Аудит", "Статистика").forEach { tab ->
                     FilterChip(mode == tab, { mode = tab; query = "" }, { Text(tab) })
                 }
             }
