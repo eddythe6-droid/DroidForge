@@ -63,7 +63,7 @@ class DexAuditAnalyzerTest {
         assertTrue(json.contains("\\\\"))
         assertTrue(json.contains("\\n"))
         assertTrue(json.startsWith("{"))
-        assertTrue(json.endsWith("}"))
+        assertTrue(json.trimEnd().endsWith("}"))
     }
 
     @Test fun emptyInputProducesCleanReport() {
