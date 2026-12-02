@@ -81,6 +81,30 @@ object ApkSecurityAnalyzer {
                 recommendation = "Ограничьте доступ через android:permission либо отдельно через readPermission/writePermission, или отключите экспорт."
             ))
         }
+        if (report.debuggable) add(SecurityFinding(
+            id = "application:debuggable",
+            severity = FindingSeverity.MEDIUM,
+            title = "Приложение собрано в режиме отладки",
+            description = "Флаг debuggable включён в метаданных приложения.",
+            evidence = "android:debuggable=true",
+            recommendation = "Отключите debuggable в release-сборке."
+        ))
+        if (report.usesCleartextTraffic == true) add(SecurityFinding(
+            id = "application:cleartext",
+            severity = FindingSeverity.MEDIUM,
+            title = "Разрешён незашифрованный сетевой трафик",
+            description = "Манифест приложения разрешает cleartext-трафик.",
+            evidence = "usesCleartextTraffic=true",
+            recommendation = "Используйте HTTPS и отключите cleartext, если он не требуется."
+        ))
+        if (report.allowBackup == true) add(SecurityFinding(
+            id = "application:backup",
+            severity = FindingSeverity.LOW,
+            title = "Разрешено резервное копирование данных",
+            description = "Флаг allowBackup включён; фактическое поведение зависит от Android и backup rules.",
+            evidence = "allowBackup=true",
+            recommendation = "Проверьте правила резервного копирования и исключите чувствительные данные."
+        ))
         if (report.targetSdkVersion in 1..27) {
             add(SecurityFinding(
                 id = "target-sdk",
