@@ -13,7 +13,7 @@ object ApkReportExporter {
     fun toJson(report: ApkInspectionReport): String {
         val root = JSONObject()
             .put("format", "droidforge-report")
-            .put("schemaVersion", 2)
+            .put("schemaVersion", 3)
             .put("sourceName", report.sourceName)
             .put("applicationLabel", report.applicationLabel)
             .put("packageName", report.packageName)
