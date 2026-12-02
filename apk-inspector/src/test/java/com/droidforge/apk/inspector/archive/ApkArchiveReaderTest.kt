@@ -50,6 +50,18 @@ class ApkArchiveReaderTest {
     }
 
     @Test
+    fun scansLargeEntryCountWithinConfiguredLimit() {
+        val entries = Array(1_500) { index -> "assets/item-$index.bin" to byteArrayOf(index.toByte()) }
+        val apk = zip(*entries)
+        try {
+            val result = ApkArchiveReader(ApkArchiveLimits(maxEntries = 1_500)).read(apk)
+            assertEquals(1_500, result.entryCount)
+        } finally {
+            apk.delete()
+        }
+    }
+
+    @Test
     fun enforcesEntryCountLimit() {
         val apk = zip("one" to byteArrayOf(1), "two" to byteArrayOf(2))
         try {
