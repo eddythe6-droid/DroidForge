@@ -37,6 +37,25 @@ class ApkInspector(
     private val packageManager = context.packageManager
     private val cacheDir = context.cacheDir
 
+    /**
+     * Non-throwing entry point for UI/ViewModel consumers. Expected IO, SAF, ZIP and
+     * Manifest failures are returned as a typed value; fatal VM errors are not swallowed.
+     */
+    fun inspectSafely(
+        uri: Uri,
+        isCancelled: () -> Boolean = { Thread.currentThread().isInterrupted },
+        onProgress: (ApkInspectionProgress) -> Unit = {}
+    ): ApkInspectionResult = try {
+        ApkInspectionResult.Success(inspect(uri, isCancelled, onProgress))
+    } catch (e: ApkInspectionException) {
+        ApkInspectionResult.Failure(e.error, e.message ?: "Не удалось проанализировать APK")
+    } catch (e: Exception) {
+        ApkInspectionResult.Failure(
+            ApkInspectionError.IO_FAILURE,
+            e.message ?: "Не удалось проанализировать APK"
+        )
+    }
+
     fun inspect(
         uri: Uri,
         isCancelled: () -> Boolean = { Thread.currentThread().isInterrupted },
