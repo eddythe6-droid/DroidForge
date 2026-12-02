@@ -10,6 +10,7 @@ on:
       - developer-2-ui
       - developer-3
       - developer-3-apk-tools
+      - lead/security-provider-audit-fix
   pull_request:
     branches:
       - main
@@ -20,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: droidforge-ci-${{ github.ref }}
+  group: droidforge-ci-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
