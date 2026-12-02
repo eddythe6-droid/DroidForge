@@ -1,6 +1,7 @@
 package ru.droidforge.data
 
 import com.droidforge.apk.inspector.model.ApkInspectionReport
+import com.droidforge.apk.inspector.security.ApkSecurityAnalyzer
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -12,7 +13,7 @@ object ApkReportExporter {
     fun toJson(report: ApkInspectionReport): String {
         val root = JSONObject()
             .put("format", "droidforge-report")
-            .put("schemaVersion", 1)
+            .put("schemaVersion", 2)
             .put("sourceName", report.sourceName)
             .put("applicationLabel", report.applicationLabel)
             .put("packageName", report.packageName)
@@ -47,6 +48,17 @@ object ApkReportExporter {
                 }
             })
             .put("nativeLibraries", JSONArray(report.nativeLibraries))
+            .put("securityFindings", JSONArray().apply {
+                ApkSecurityAnalyzer.analyze(report).forEach { finding ->
+                    put(JSONObject()
+                        .put("id", finding.id)
+                        .put("severity", finding.severity.name)
+                        .put("title", finding.title)
+                        .put("description", finding.description)
+                        .put("evidence", finding.evidence)
+                        .put("recommendation", finding.recommendation))
+                }
+            })
         return root.toString(2) + "\n"
     }
 }
