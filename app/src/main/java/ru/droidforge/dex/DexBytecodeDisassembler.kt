@@ -11,7 +11,7 @@ data class DisassembledMethod(
     val instructions: List<String>
 )
 
-/** Read-only bounded DEX code_item reader. Operands are shown as raw code units. */
+/** Read-only bounded DEX code_item reader with decoded common operands and relative branch targets. */
 object DexBytecodeDisassembler {
     private const val METHOD_LIMIT = 3000
     private const val INSTRUCTION_LIMIT = 20000
@@ -129,7 +129,7 @@ object DexBytecodeDisassembler {
     }
 
     private fun instructionWidth(op: Int): Int = when (op) {
-        0x00, 0x21, in 0x0a..0x12, 0x0e, 0x0f, 0x10, 0x11, 0x1d, 0x1e, 0x27, 0x28,
+        0x00, 0x21, in 0x0a..0x12, 0x1d, 0x1e, 0x27, 0x28,
         0x73, 0x79, 0x7a -> if (op in setOf(0x73, 0x79, 0x7a)) 0 else 1
         in 0x01..0x09 -> if (op in setOf(0x02, 0x05, 0x08)) 2 else 1
         0x13, 0x15, 0x16, 0x19, 0x1a, 0x1c, 0x1f, 0x20, 0x22, 0x23,
