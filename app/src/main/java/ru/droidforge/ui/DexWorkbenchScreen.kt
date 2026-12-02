@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.droidforge.dex.DexInspector
 import ru.droidforge.dex.DexSummary
+import ru.droidforge.dex.DexBytecodeDisassembler
+import ru.droidforge.dex.DisassembledMethod
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipFile
@@ -31,7 +33,7 @@ private const val MAX_DEX_FILES = 32
 fun DexWorkbenchScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var dexFiles by remember { mutableStateOf<List<Pair<String, DexSummary>>>(emptyList()) }
+    var dexFiles by remember { mutableStateOf<List<Triple<String, DexSummary, List<DisassembledMethod>>>>(emptyList()) }
     var selected by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf("Строки") }
@@ -73,7 +75,7 @@ fun DexWorkbenchScreen() {
                                     .sortedWith(compareBy<String> { dexOrdinal(it) }.thenBy { it })
                                     .take(MAX_DEX_FILES)
                                     .toList()
-                                val results = mutableListOf<Pair<String, DexSummary>>()
+                                val results = mutableListOf<Triple<String, DexSummary, List<DisassembledMethod>>>()
                                 var totalDexBytes = 0L
                                 for (name in entries) {
                                     val entry = zip.getEntry(name) ?: continue
@@ -87,7 +89,7 @@ fun DexWorkbenchScreen() {
                                     val bytes = zip.getInputStream(entry).use {
                                         readBounded(it, MAX_DEX_BYTES)
                                     }
-                                    results += name to DexInspector.inspect(bytes)
+                                    results += Triple(name, DexInspector.inspect(bytes), DexBytecodeDisassembler.disassemble(bytes))
                                 }
                                 results
                             }
@@ -109,11 +111,11 @@ fun DexWorkbenchScreen() {
         }
     }
 
-    val current = dexFiles.getOrNull(selected)?.second
+    val currentEntry = dexFiles.getOrNull(selected)\n    val current = currentEntry?.second\n    val bytecode = currentEntry?.third.orEmpty()
     val rows = when (mode) {
         "Классы" -> current?.classes.orEmpty()
         "Методы" -> current?.methods.orEmpty()
-        "Поля" -> current?.fields.orEmpty()
+        "Поля" -> current?.fields.orEmpty()\n        "Байт-код" -> bytecode.flatMap { method -> listOf(method.signature) + method.instructions.map { "  " + it } }
         else -> current?.strings.orEmpty()
     }
     val filtered = remember(rows, query) {
@@ -123,7 +125,7 @@ fun DexWorkbenchScreen() {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("DEX и код", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Структурный просмотр DEX: строки, классы, ссылки на методы, заголовок и целостность. " +
+            "Просмотр DEX: строки, классы, поля, методы и дизассемблированные инструкции. " +
                 "Байт-код не запускается, исходный APK не меняется.",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -169,11 +171,11 @@ fun DexWorkbenchScreen() {
                     MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelMedium
             )
-            current.warnings.forEach {
+            if (mode == "Байт-код" && bytecode.isEmpty()) Text("В DEX не найдено доступных code_item либо методы отсутствуют.", color = MaterialTheme.colorScheme.onSurfaceVariant)\n            current.warnings.forEach {
                 Text("⚠ $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("Строки", "Классы", "Методы", "Поля").forEach { tab ->
+                listOf("Строки", "Классы", "Методы", "Поля", "Байт-код").forEach { tab ->
                     FilterChip(mode == tab, { mode = tab; query = "" }, { Text(tab) })
                 }
             }
@@ -190,7 +192,7 @@ fun DexWorkbenchScreen() {
                 }
             }
         } else {
-            Text("Выбери APK — здесь появятся строки, классы, методы с параметрами и поля.", Modifier.padding(top = 12.dp))
+            Text("Выбери APK — здесь появятся строки, классы, методы, поля и байт-код.", Modifier.padding(top = 12.dp))
         }
     }
 }
