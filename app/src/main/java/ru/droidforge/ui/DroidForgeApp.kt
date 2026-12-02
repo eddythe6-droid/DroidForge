@@ -20,6 +20,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.droidforge.apk.inspector.ApkInspectionProgress
 import com.droidforge.core.LogLevel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import ru.droidforge.data.ApkAnalyzer
 import ru.droidforge.data.HistoryStore
@@ -37,16 +39,20 @@ fun DroidForgeApp() {
     val nav = rememberNavController()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val history = remember { HistoryStore(context) }
+    val history = remember(context) { HistoryStore(context.applicationContext) }
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var progressLabel by remember { mutableStateOf("Подготовка анализа…") }
     var error by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             selectedUri = uri
             runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
             }
             error = null
             nav.navigate("home") { launchSingleTop = true }
@@ -56,29 +62,31 @@ fun DroidForgeApp() {
     fun analyze(uri: Uri) {
         if (busy) return
         busy = true
+        progressLabel = "Подготовка анализа…"
         error = null
         val operationId = OperationLog.newOperationId()
         OperationLog.add(LogLevel.INFO, "Начат анализ APK", operationId = operationId)
 
         scope.launch {
             var lastStage: ApkInspectionProgress.Stage? = null
-            runCatching {
-                ApkAnalyzer(context).analyze(uri) { progress ->
+            try {
+                val report = ApkAnalyzer(context.applicationContext).analyze(uri) { progress ->
                     if (progress.stage != lastStage) {
                         lastStage = progress.stage
+                        val label = when (progress.stage) {
+                            ApkInspectionProgress.Stage.COPYING -> "Копирование APK во временное хранилище…"
+                            ApkInspectionProgress.Stage.READING_ARCHIVE -> "Проверка ZIP-структуры…"
+                            ApkInspectionProgress.Stage.PARSING_MANIFEST -> "Чтение AndroidManifest.xml…"
+                            ApkInspectionProgress.Stage.COMPLETE -> "Анализ завершён"
+                        }
+                        scope.launch(Dispatchers.Main.immediate) { progressLabel = label }
                         OperationLog.add(
                             LogLevel.INFO,
-                            when (progress.stage) {
-                                ApkInspectionProgress.Stage.COPYING -> "Копирование APK во временное хранилище"
-                                ApkInspectionProgress.Stage.READING_ARCHIVE -> "Проверка ZIP-структуры"
-                                ApkInspectionProgress.Stage.PARSING_MANIFEST -> "Чтение AndroidManifest.xml"
-                                ApkInspectionProgress.Stage.COMPLETE -> "Анализ завершён"
-                            },
+                            label.removeSuffix("…"),
                             operationId = operationId
                         )
                     }
                 }
-            }.onSuccess { report ->
                 history.add(report)
                 OperationLog.add(
                     LogLevel.INFO,
@@ -88,11 +96,14 @@ fun DroidForgeApp() {
                 )
                 CurrentReport.value = report
                 nav.navigate("results")
-            }.onFailure { failure ->
-                error = failure.message ?: "Не удалось выполнить анализ"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                error = failure.message?.takeIf { it.isNotBlank() } ?: "Не удалось выполнить анализ APK"
                 OperationLog.add(LogLevel.ERROR, "Ошибка анализа APK", error, operationId)
+            } finally {
+                busy = false
             }
-            busy = false
         }
     }
 
@@ -123,7 +134,7 @@ fun DroidForgeApp() {
         NavHost(navController = nav, startDestination = "home", modifier = Modifier.padding(padding)) {
             composable("home") {
                 HomeScreen(
-                    selectedUri, busy, error,
+                    selectedUri, busy, progressLabel, error,
                     onPick = { picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream")) },
                     onAnalyze = { selectedUri?.let(::analyze) },
                     onClearError = { error = null }
