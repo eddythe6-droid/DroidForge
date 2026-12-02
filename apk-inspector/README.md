@@ -30,4 +30,4 @@ Call ApkInspector(context).inspect(uri) from an IO dispatcher when exception-bas
 
 ## Tests
 
-testDebugUnitTest includes ZIP multidex ordering, large entry inventories, path traversal, duplicate entries, entry count and size caps, compression ratio, cancellation, corrupt ZIP, manifest metadata mapping/defaults, all component kinds, and UI-safe failure results.
+testDebugUnitTest uses plain JVM/JUnit tests (no Robolectric download) and covers ZIP multidex ordering, large entry inventories, path traversal, duplicate entries, entry count/name/size caps, binary Manifest size cap, compression ratio, cancellation, corrupt ZIP, manifest metadata mapping/defaults, all component kinds, provider read/write permissions, API 28 compile-SDK handling, and UI-safe success/failure results.
