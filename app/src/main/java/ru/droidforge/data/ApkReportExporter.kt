@@ -48,6 +48,19 @@ object ApkReportExporter {
                 }
             })
             .put("nativeLibraries", JSONArray(report.nativeLibraries))
+            .put("debuggable", report.debuggable)
+            .put("allowBackup", report.allowBackup ?: JSONObject.NULL)
+            .put("usesCleartextTraffic", report.usesCleartextTraffic ?: JSONObject.NULL)
+            .put("signing", report.signing?.let { s -> JSONObject()
+                .put("signerCount", s.signerCount)
+                .put("multipleSigners", s.multipleSigners)
+                .put("certificateSubject", s.certificateSubject ?: JSONObject.NULL)
+                .put("certificateIssuer", s.certificateIssuer ?: JSONObject.NULL)
+                .put("certificateSerialNumber", s.certificateSerialNumber ?: JSONObject.NULL)
+                .put("certificateSha256", s.certificateSha256 ?: JSONObject.NULL)
+                .put("certificateNotBefore", s.certificateNotBefore ?: JSONObject.NULL)
+                .put("certificateNotAfter", s.certificateNotAfter ?: JSONObject.NULL)
+            } ?: JSONObject.NULL)
             .put("securityFindings", JSONArray().apply {
                 ApkSecurityAnalyzer.analyze(report).forEach { finding ->
                     put(JSONObject()
