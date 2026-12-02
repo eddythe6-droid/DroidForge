@@ -45,15 +45,8 @@ class ApkInspector(
         uri: Uri,
         isCancelled: () -> Boolean = { Thread.currentThread().isInterrupted },
         onProgress: (ApkInspectionProgress) -> Unit = {}
-    ): ApkInspectionResult = try {
-        ApkInspectionResult.Success(inspect(uri, isCancelled, onProgress))
-    } catch (e: ApkInspectionException) {
-        ApkInspectionResult.Failure(e.error, e.message ?: "Не удалось проанализировать APK")
-    } catch (e: Exception) {
-        ApkInspectionResult.Failure(
-            ApkInspectionError.IO_FAILURE,
-            e.message ?: "Не удалось проанализировать APK"
-        )
+    ): ApkInspectionResult = runInspectionSafely {
+        inspect(uri, isCancelled, onProgress)
     }
 
     fun inspect(
