@@ -10,6 +10,7 @@ on:
       - developer-2-ui
       - developer-3
       - developer-3-apk-tools
+      - lead/security-provider-audit-fix
   pull_request:
     branches:
       - main

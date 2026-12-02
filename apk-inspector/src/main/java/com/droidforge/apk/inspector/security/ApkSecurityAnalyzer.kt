@@ -50,7 +50,9 @@ object ApkSecurityAnalyzer {
                 ))
             }
         }
-        report.components.filter { it.type != ComponentType.PROVIDER && it.exported && it.enabled && it.permission.isNullOrBlank() }.forEach { component ->
+        report.components.filter {
+            it.type != ComponentType.PROVIDER && it.exported && it.enabled && it.permission.isNullOrBlank()
+        }.forEach { component ->
             add(SecurityFinding(
                 id = "exported:${component.type}:${component.name}",
                 severity = FindingSeverity.MEDIUM,
@@ -60,16 +62,23 @@ object ApkSecurityAnalyzer {
                 recommendation = "Проверьте intent-фильтры и назначьте android:permission, если внешний доступ не требуется."
             ))
         }
-        report.components.filter { it.type == ComponentType.PROVIDER && it.exported && it.enabled &&
-            it.readPermission.isNullOrBlank() || it.writePermission.isNullOrBlank()
+
+        // A provider-level android:permission protects both read and write.
+        // Without it, each operation needs its own readPermission/writePermission.
+        report.components.filter { component ->
+            component.type == ComponentType.PROVIDER &&
+                component.exported &&
+                component.enabled &&
+                component.permission.isNullOrBlank() &&
+                (component.readPermission.isNullOrBlank() || component.writePermission.isNullOrBlank())
         }.forEach { component ->
             add(SecurityFinding(
                 id = "provider:${component.name}",
                 severity = FindingSeverity.HIGH,
                 title = "Открытый Content Provider",
-                description = "Экспортируемый провайдер не защищает отдельно чтение и/или запись разрешениями.",
+                description = "Экспортируемый провайдер не защищает чтение и/или запись разрешениями.",
                 evidence = component.name,
-                recommendation = "Ограничьте доступ через readPermission/writePermission или отключите экспорт."
+                recommendation = "Ограничьте доступ через android:permission либо отдельно через readPermission/writePermission, или отключите экспорт."
             ))
         }
         if (report.targetSdkVersion in 1..27) {
