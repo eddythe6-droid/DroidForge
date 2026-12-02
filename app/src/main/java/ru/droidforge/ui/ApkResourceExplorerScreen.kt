@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -63,7 +65,7 @@ fun ApkResourceExplorerScreen() {
                     val result = withContext(Dispatchers.IO) {
                         val temp = File.createTempFile("df-explorer-", ".apk", context.cacheDir)
                         try {
-                            context.contentResolver.openInputStream(picked)?.use { input -> temp.outputStream().use { output -> input.copyTo(output) } }
+                            context.contentResolver.openInputStream(picked)?.use { input -> temp.outputStream().use { output -> copyBounded(input, output) } }
                                 ?: error("Не удалось открыть APK")
                             ZipFile(temp).use { zip ->
                                 val list = mutableListOf<ApkEntry>()
@@ -110,7 +112,7 @@ fun ApkResourceExplorerScreen() {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Поиск по пути и имени файла") }, singleLine = true)
-        Row(Modifier.fillMaxWidth().horizontalScrollCompat()) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             categories.forEach { item ->
                 FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) }, modifier = Modifier.padding(end = 4.dp))
             }
@@ -135,8 +137,17 @@ fun ApkResourceExplorerScreen() {
                                             val z = zip.getEntry(entry.name) ?: error("Запись не найдена")
                                             if (z.size > 1_048_576) error("Предпросмотр ограничен 1 МБ")
                                             zip.getInputStream(z).use { stream ->
-                                                val bytes = stream.readNBytes(1_048_577)
-                                                if (bytes.size > 1_048_576) error("Предпросмотр ограничен 1 МБ")
+                                                val output = java.io.ByteArrayOutputStream()
+                                                val buffer = ByteArray(8192)
+                                                var total = 0
+                                                while (true) {
+                                                    val count = stream.read(buffer)
+                                                    if (count < 0) break
+                                                    total += count
+                                                    if (total > 1_048_576) error("Предпросмотр ограничен 1 МБ")
+                                                    output.write(buffer, 0, count)
+                                                }
+                                                val bytes = output.toByteArray()
                                                 if (bytes.any { it == 0.toByte() }) error("Файл похож на бинарный; текстовый предпросмотр недоступен")
                                                 bytes.toString(Charsets.UTF_8)
                                             }
@@ -196,4 +207,14 @@ private fun formatBytes(value: Long): String {
     return "%.2f ГБ".format(mb / 1024.0)
 }
 
-private fun Modifier.horizontalScrollCompat(): Modifier = this
+private fun copyBounded(input: java.io.InputStream, output: java.io.OutputStream) {
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        total += count
+        require(total <= 512L * 1024L * 1024L) { "APK превышает безопасный лимит 512 МБ" }
+        output.write(buffer, 0, count)
+    }
+}
