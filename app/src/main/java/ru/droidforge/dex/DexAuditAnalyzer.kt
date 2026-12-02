@@ -43,9 +43,9 @@ data class DexAuditReport(
     "fields": $fieldCount
   },
   "findings": [
-$ findingJson
+$findingJson
   ]
-}""".replace("$ findingJson", findingJson)
+}"""
     }
 
     fun toText(): String = buildString {
