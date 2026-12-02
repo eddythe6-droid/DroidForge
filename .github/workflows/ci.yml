@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: droidforge-ci-\${{ github.ref }}
+  group: droidforge-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
