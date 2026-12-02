@@ -21,11 +21,14 @@ data class DexAuditReport(
     val cryptoIndicators: List<String>
 ) {
     fun toJson(): String {
-        fun quote(value: String): String = "\"" + value
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r") + "\""
+        fun quote(value: String): String {
+            val escaped = value.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("\t", "\\t")
+            return "\"" + escaped + "\""
+        }
         val findingJson = findings.joinToString(",\n") { f ->
             "    {\n" +
                 "      \"category\": ${quote(f.category)},\n" +
@@ -43,27 +46,27 @@ data class DexAuditReport(
     "fields": $fieldCount
   },
   "findings": [
-$findingJson
+$ findingJson
   ]
-}"""
+}""".replace("$ findingJson", findingJson)
     }
 
     fun toText(): String = buildString {
         appendLine("DroidForge — DEX security and behavior audit")
         appendLine("Strings: $stringCount | Classes: $classCount | Methods: $methodCount | Fields: $fieldCount")
-        appendLine()
         findings.forEachIndexed { index, f ->
-            appendLine("${index + 1}. [${f.severity}] ${f.title}")
-            appendLine("   Category: ${f.category}")
-            appendLine("   Evidence: ${f.evidence}")
-            appendLine("   Recommendation: ${f.recommendation}")
             appendLine()
+            appendLine("${index + 1}. [${f.severity}] ${f.title}")
+            appendLine("Category: ${f.category}")
+            appendLine("Evidence: ${f.evidence}")
+            appendLine("Recommendation: ${f.recommendation}")
         }
-        appendLine("Note: heuristic static indicators only; findings require manual verification.")
+        appendLine()
+        appendLine("Heuristic static indicators only; manually verify findings.")
     }
 }
 
-/** Heuristic-only audit over DEX identifier strings. It never executes or modifies APK code. */
+/** Read-only heuristic triage. It never executes APK code. */
 object DexAuditAnalyzer {
     private data class Rule(
         val category: String,
@@ -74,61 +77,99 @@ object DexAuditAnalyzer {
     )
 
     private val rules = listOf(
-        Rule("Динамическая загрузка", "Высокий", "Обнаружены API динамической загрузки кода",
-            "Проверьте источник загружаемого кода, TLS, подпись и целостность загружаемых модулей.",
+        Rule("Динамическая загрузка", "Высокий", "Динамическая загрузка DEX",
+            "Проверьте источник модулей, подпись, TLS и целостность загружаемого кода.",
             listOf("DexClassLoader", "PathClassLoader", "InMemoryDexClassLoader", "loadDex")),
-        Rule("Рефлексия", "Средний", "Обнаружено использование reflection",
-            "Проверьте динамически вызываемые классы и методы; reflection может скрывать фактические зависимости.",
+        Rule("Рефлексия", "Средний", "Динамический поиск классов и методов",
+            "Проверьте динамически вызываемые классы и методы.",
             listOf("java.lang.reflect", "Class.forName", "getDeclaredMethod", "getDeclaredField")),
-        Rule("Сеть", "Информация", "Обнаружены сетевые API",
-            "Проверьте домены, TLS-проверку сертификатов и обработку пользовательских данных.",
-            listOf("java.net.", " okhttp3", "retrofit2", "HttpURLConnection", "Socket")),
-        Rule("Криптография", "Информация", "Обнаружены криптографические API",
-            "Убедитесь, что используются современные алгоритмы и безопасное хранение ключей.",
-            listOf("javax.crypto", "MessageDigest", "KeyStore", "Cipher.getInstance")),
-        Rule("Нативный код", "Средний", "Обнаружены JNI/native indicators",
-            "Проверьте происхождение native-библиотек и ABI-сборки; DEX-аудит не анализирует их машинный код.",
-            listOf("System.loadLibrary", "System.load", "native ")),
-        Rule("Хранение данных", "Средний", "Обнаружены API локального хранения",
-            "Проверьте, не сохраняются ли токены и персональные данные в открытом виде.",
-            listOf("SharedPreferences", "openFileOutput", "SQLiteDatabase", "getExternalStorage")),
-        Rule("WebView", "Средний", "Обнаружены WebView API",
-            "Проверьте JavaScript bridge, разрешённые origins и настройки file access.",
-            listOf("android.webkit.WebView", "addJavascriptInterface", "setJavaScriptEnabled")),
-        Rule("Установка пакетов", "Средний", "Обнаружены API установки APK",
-            "Проверьте обоснованность установки пакетов и соблюдение системных ограничений.",
+        Rule("Сеть", "Информация", "Сетевые API",
+            "Проверьте TLS, домены и обработку пользовательских данных.",
+            listOf("java.net.", "okhttp", "retrofit2", "HttpURLConnection", "Socket", "WebSocket")),
+        Rule("Криптография", "Информация", "Криптографические API",
+            "Проверьте алгоритмы, режимы шифрования и хранение ключей.",
+            listOf("javax.crypto", "MessageDigest", "KeyStore", "Cipher", "SecretKey")),
+        Rule("Нативный код", "Средний", "Загрузка JNI/native кода",
+            "Проверьте происхождение библиотек и ABI; машинный код здесь не анализируется.",
+            listOf("System.loadLibrary", "System.load", " native ")),
+        Rule("Хранение данных", "Средний", "Локальное хранилище",
+            "Проверьте, не сохраняются ли токены и персональные данные открытым текстом.",
+            listOf("SharedPreferences", "openFileOutput", "SQLiteDatabase", "getExternalStorage", "RoomDatabase")),
+        Rule("WebView", "Средний", "Встроенный WebView",
+            "Проверьте JavaScript bridge, origins и разрешения доступа к файлам.",
+            listOf("android.webkit.WebView", "addJavascriptInterface", "setJavaScriptEnabled", "setAllowFileAccess")),
+        Rule("Установка пакетов", "Средний", "API установки приложений",
+            "Проверьте обоснованность установки пакетов и системные ограничения.",
             listOf("PackageInstaller", "REQUEST_INSTALL_PACKAGES")),
-        Rule("Accessibility", "Информация", "Обнаружены Accessibility API",
-            "Проверьте, что доступность используется прозрачно и только по назначению.",
-            listOf("AccessibilityService", "performGlobalAction")),
-        Rule("Отладка", "Средний", "Обнаружены отладочные API",
-            "Убедитесь, что отладочные интерфейсы и подробные логи отключены в release-сборке.",
-            listOf("android.os.Debug", "waitForDebugger", "isDebuggerConnected"))
+        Rule("Accessibility", "Информация", "Службы специальных возможностей",
+            "Проверьте прозрачность назначения и согласие пользователя.",
+            listOf("AccessibilityService", "performGlobalAction", "AccessibilityNodeInfo")),
+        Rule("Отладка", "Средний", "Отладочные API",
+            "Отключите отладочные интерфейсы и подробные логи в release-сборке.",
+            listOf("android.os.Debug", "waitForDebugger", "isDebuggerConnected")),
+        Rule("SMS и звонки", "Высокий", "API SMS/телефонии",
+            "Сопоставьте вызовы с заявленными функциями и разрешениями приложения.",
+            listOf("SmsManager", "sendTextMessage", "TelephonyManager", "READ_SMS")),
+        Rule("Контакты", "Средний", "Доступ к контактам",
+            "Проверьте необходимость чтения и передачи адресной книги.",
+            listOf("ContactsContract", "READ_CONTACTS", "WRITE_CONTACTS")),
+        Rule("Геолокация", "Средний", "Получение местоположения",
+            "Проверьте точность, частоту и прозрачность сбора координат.",
+            listOf("LocationManager", "FusedLocationProviderClient", "ACCESS_FINE_LOCATION")),
+        Rule("Камера и микрофон", "Средний", "Доступ к сенсорам записи",
+            "Проверьте сценарии включения камеры/микрофона и индикаторы согласия.",
+            listOf("CameraManager", "MediaRecorder", "AudioRecord", "CAMERA", "RECORD_AUDIO")),
+        Rule("Буфер обмена", "Средний", "Чтение буфера обмена",
+            "Избегайте чтения буфера без явного действия пользователя.",
+            listOf("ClipboardManager", "getPrimaryClip")),
+        Rule("Уведомления", "Информация", "Доступ к уведомлениям",
+            "Проверьте, требуется ли приложению читать уведомления других приложений.",
+            listOf("NotificationListenerService", "BIND_NOTIFICATION_LISTENER_SERVICE")),
+        Rule("Администратор устройства", "Высокий", "Административные API устройства",
+            "Проверьте объяснение полномочий и корректный отказ от администрирования.",
+            listOf("DevicePolicyManager", "BIND_DEVICE_ADMIN")),
+        Rule("VPN и прокси", "Средний", "Сетевой туннель или прокси",
+            "Проверьте маршрутизацию трафика, защиту DNS и информирование пользователя.",
+            listOf("VpnService", "ProxySelector", "setProxy")),
+        Rule("Запуск при старте", "Информация", "Автозапуск после загрузки",
+            "Проверьте необходимость фоновой активности и её настройки.",
+            listOf("BOOT_COMPLETED", "RECEIVE_BOOT_COMPLETED")),
+        Rule("Скрытие интерфейса", "Средний", "Управление видимостью компонентов",
+            "Проверьте, не скрываются ли действия приложения от пользователя.",
+            listOf("setComponentEnabledSetting", "COMPONENT_ENABLED_STATE_DISABLED")),
+        Rule("Удалённое управление", "Высокий", "API удалённого управления/команд",
+            "Проверьте аутентификацию команд, авторизацию и журналирование.",
+            listOf("Runtime.getRuntime", "ProcessBuilder", "exec(")),
+        Rule("Архивы и распаковка", "Информация", "Распаковка внешних файлов",
+            "Проверьте защиту от path traversal и проверку содержимого архивов.",
+            listOf("ZipInputStream", "ZipFile", "unzip")),
+        Rule("Биометрия", "Информация", "Биометрическая аутентификация",
+            "Проверьте использование системного BiometricPrompt и fallback.",
+            listOf("BiometricPrompt", "FingerprintManager")),
+        Rule("DRM и медиазащита", "Информация", "DRM/media crypto API",
+            "Проверьте корректное управление лицензиями и ключами.",
+            listOf("MediaDrm", "MediaCrypto", "Widevine"))
     )
 
     fun analyze(summary: DexSummary): DexAuditReport {
-        val corpus = (summary.strings + summary.classes + summary.methods + summary.fields)
-            .distinct()
+        val corpus = (summary.strings + summary.classes + summary.methods + summary.fields).distinct()
         val findings = rules.mapNotNull { rule ->
             val matches = corpus.filter { value ->
                 rule.needles.any { needle -> value.contains(needle, ignoreCase = true) }
-            }.distinct().take(8)
+            }.distinct().take(12)
             if (matches.isEmpty()) null else DexFinding(
-                rule.category, rule.severity, rule.title,
-                matches.joinToString("; "),
-                rule.recommendation
+                rule.category, rule.severity, rule.title, matches.joinToString("; "), rule.recommendation
             )
         }
-        val native = corpus.filter { it.contains("native ", true) || it.contains("System.load", true) }.distinct().take(100)
-        val reflection = corpus.filter { listOf("java.lang.reflect", "Class.forName", "getDeclaredMethod")
-            .any { token -> it.contains(token, true) } }.distinct().take(100)
-        val dynamic = corpus.filter { listOf("DexClassLoader", "PathClassLoader", "InMemoryDexClassLoader")
-            .any { token -> it.contains(token, true) } }.distinct().take(100)
-        val network = corpus.filter { listOf("java.net.", "okhttp", "retrofit", "HttpURLConnection", "Socket")
-            .any { token -> it.contains(token, true) } }.distinct().take(100)
-        val crypto = corpus.filter { listOf("javax.crypto", "MessageDigest", "KeyStore", "Cipher")
-            .any { token -> it.contains(token, true) } }.distinct().take(100)
-        return DexAuditReport(findings, summary.strings.size, summary.classes.size,
-            summary.methods.size, summary.fields.size, native, reflection, dynamic, network, crypto)
+        fun matches(vararg tokens: String) = corpus.filter { value ->
+            tokens.any { value.contains(it, ignoreCase = true) }
+        }.distinct().take(100)
+        return DexAuditReport(
+            findings, summary.strings.size, summary.classes.size, summary.methods.size, summary.fields.size,
+            matches("native ", "System.load"), matches("java.lang.reflect", "Class.forName", "getDeclaredMethod"),
+            matches("DexClassLoader", "PathClassLoader", "InMemoryDexClassLoader"),
+            matches("java.net.", "okhttp", "retrofit", "HttpURLConnection", "Socket"),
+            matches("javax.crypto", "MessageDigest", "KeyStore", "Cipher")
+        )
     }
 }
