@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +53,7 @@ fun InstalledAppsScreen() {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Все") }
     var newestFirst by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     suspend fun refresh() {
         loading = true
@@ -79,7 +83,7 @@ fun InstalledAppsScreen() {
                 Text("Установленные приложения", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Локальный каталог приложений устройства", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = { kotlinx.coroutines.MainScope().launch { refresh() } }, enabled = !loading) {
+            IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) {
                 Icon(Icons.Default.Refresh, contentDescription = "Обновить")
             }
         }
