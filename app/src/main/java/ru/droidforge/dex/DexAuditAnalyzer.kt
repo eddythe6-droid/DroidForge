@@ -22,8 +22,8 @@ data class DexAuditReport(
 ) {
     fun toJson(): String {
         fun quote(value: String): String = "\"" + value
-            .replace("\\\\", "\\\\\\\\")
-            .replace("\"", "\\\\"")
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
             .replace("\n", "\\n")
             .replace("\r", "\\r") + "\""
         val findingJson = findings.joinToString(",\n") { f ->
