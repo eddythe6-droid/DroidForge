@@ -3,9 +3,11 @@ package ru.droidforge.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
@@ -51,7 +53,7 @@ private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScop
 }
 
 @Composable
-fun HomeScreen(uri: android.net.Uri?, busy: Boolean, error: String?, onPick: () -> Unit, onAnalyze: () -> Unit, onClearError: () -> Unit) {
+fun HomeScreen(uri: android.net.Uri?, busy: Boolean, progressLabel: String, error: String?, onPick: () -> Unit, onAnalyze: () -> Unit, onClearError: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp)) {
         PageTitle("DroidForge", "Инструменты анализа Android-приложений")
         Panel(Modifier.fillMaxWidth()) {
@@ -91,13 +93,13 @@ fun HomeScreen(uri: android.net.Uri?, busy: Boolean, error: String?, onPick: () 
         if (busy) {
             Spacer(Modifier.height(16.dp))
             LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text("Проверяем архив и читаем Manifest…", modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(progressLabel, modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (error != null) {
             Spacer(Modifier.height(16.dp))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(error, Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
+                    Text(error, Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer, maxLines = 5, overflow = TextOverflow.Ellipsis)
                     TextButton(onClick = onClearError) { Text("Закрыть") }
                 }
             }
@@ -223,7 +225,7 @@ private fun ComponentList(report: ApkInspectionReport, type: ComponentType, titl
     if (components.isEmpty()) EmptyListMessage("$title не обнаружены")
     else LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text("Найдено: ${components.size}", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(components, key = { "${it.type.name}:${it.name}" }) { component ->
+        itemsIndexed(components, key = { index, component -> "${component.type.name}:${component.name}:$index" }) { _, component ->
             Panel(Modifier.fillMaxWidth()) {
                 Text(component.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
