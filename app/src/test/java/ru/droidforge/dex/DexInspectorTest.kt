@@ -31,6 +31,8 @@ class DexInspectorTest {
         assertEquals("035", result.version)
         assertEquals(0L, result.stringCount)
         assertTrue(result.classes.isEmpty())
+        assertTrue(result.methods.isEmpty())
+        assertTrue(result.fields.isEmpty())
         assertEquals(0x71L, result.fileSize)
     }
 
