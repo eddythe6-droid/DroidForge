@@ -103,6 +103,21 @@ class ApkArchiveReaderTest {
     }
 
     @Test
+    fun rejectsOversizedManifestBeforePackageManagerParsing() {
+        val apk = zip("AndroidManifest.xml" to ByteArray(17 * 1024 * 1024) { (it % 251).toByte() })
+        try {
+            val error = expectInspectionError {
+                ApkArchiveReader(
+                    ApkArchiveLimits(maxCompressionRatio = Double.MAX_VALUE)
+                ).read(apk)
+            }
+            assertEquals(ApkInspectionError.MANIFEST_TOO_LARGE, error.error)
+        } finally {
+            apk.delete()
+        }
+    }
+
+    @Test
     fun capsZipEntryNameLengthBeforeRetainingNames() {
         val apk = zip(("a".repeat(80) + ".txt") to byteArrayOf(1))
         try {
