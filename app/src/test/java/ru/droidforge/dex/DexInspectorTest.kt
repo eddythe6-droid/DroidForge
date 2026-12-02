@@ -9,7 +9,7 @@ import java.util.zip.Adler32
 
 class DexInspectorTest {
     private fun header(): ByteArray {
-        val bytes = ByteArray(0x70)
+        val bytes = ByteArray(0x71)
         byteArrayOf(100, 101, 120, 10, 48, 51, 53, 0).map { it.toByte() }.toByteArray().copyInto(bytes)
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         buffer.putInt(32, bytes.size)
@@ -81,13 +81,13 @@ class DexInspectorTest {
 
     @Test fun detectsChecksumTampering() {
         val bytes = seal(header())
-        bytes[60] = (bytes[60].toInt() xor 1).toByte()
+        bytes[112] = (bytes[112].toInt() xor 1).toByte()
         assertFalse(DexInspector.inspect(bytes).checksumValid)
     }
 
     @Test fun detectsSignatureTampering() {
         val bytes = seal(header())
-        bytes[64] = (bytes[64].toInt() xor 1).toByte()
+        bytes[112] = (bytes[112].toInt() xor 1).toByte()
         assertFalse(DexInspector.inspect(bytes).signatureValid)
     }
 
