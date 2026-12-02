@@ -148,7 +148,7 @@ fun InstalledAppsScreen() {
     }
 
     selected?.let { app ->
-        AppDetailsDialog(app = app, onDismiss = { selected = null }, onCopy = { copyPackage(context, app.packageName) },
+        AppDetailsDialog(app = app, context = context, onDismiss = { selected = null }, onCopy = { copyPackage(context, app.packageName) },
             onSettings = { selected = null; runCatching { repository.openSystemDetails(app.packageName) } })
     }
 }
@@ -199,7 +199,7 @@ private fun InstalledAppCard(
 }
 
 @Composable
-private fun AppDetailsDialog(app: InstalledApp, onDismiss: () -> Unit, onCopy: () -> Unit, onSettings: () -> Unit) {
+private fun AppDetailsDialog(app: InstalledApp, context: Context, onDismiss: () -> Unit, onCopy: () -> Unit, onSettings: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(app.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
