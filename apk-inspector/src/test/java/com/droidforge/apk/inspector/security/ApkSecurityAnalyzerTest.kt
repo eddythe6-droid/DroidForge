@@ -80,4 +80,16 @@ class ApkSecurityAnalyzerTest {
         )
         assertTrue(ApkSecurityAnalyzer.analyze(report(components = listOf(provider))).none { it.id == "provider:test.app.Data" })
     }
+
+    @Test fun applicationDebugNetworkAndBackupFlagsAreReported() {
+        val findings = ApkSecurityAnalyzer.analyze(report().copy(
+            debuggable = true,
+            usesCleartextTraffic = true,
+            allowBackup = true
+        ))
+        assertTrue(findings.any { it.id == "application:debuggable" })
+        assertTrue(findings.any { it.id == "application:cleartext" })
+        assertTrue(findings.any { it.id == "application:backup" })
+    }
 }
+
