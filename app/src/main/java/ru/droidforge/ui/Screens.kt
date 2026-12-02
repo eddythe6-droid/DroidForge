@@ -234,6 +234,8 @@ private fun ComponentList(report: ApkInspectionReport, type: ComponentType, titl
                     StatusBadge(if (component.enabled) "Включён" else "Отключён", component.enabled)
                 }
                 component.permission?.let { InfoRow("Разрешение", it) }
+                component.readPermission?.let { InfoRow("Разрешение на чтение", it) }
+                component.writePermission?.let { InfoRow("Разрешение на запись", it) }
                 component.processName?.let { InfoRow("Процесс", it) }
             }
         }
@@ -322,7 +324,7 @@ fun JournalScreen() {
         }
         OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Поиск по журналу") })
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Все", "DEBUG", "INFO", "WARN", "ERROR").forEach { value ->
                 FilterChip(selected = filter == value, onClick = { filter = value }, label = { Text(value) })
             }
