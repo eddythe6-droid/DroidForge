@@ -56,31 +56,46 @@ internal object ManifestMetadataMapper {
                 ApkInspectionError.MANIFEST_PARSE_FAILED,
                 "В Manifest отсутствует application metadata"
             )
-        val packageName = packageInfo.packageName
+        val packageName = packageInfo.packageName?.takeIf { it.isNotBlank() }
             ?: throw ApkInspectionException(
                 ApkInspectionError.MANIFEST_PARSE_FAILED,
                 "Не удалось определить package name"
             )
 
+        val minSdk = appInfo.minSdkVersion.coerceAtLeast(1)
+        val targetSdk = appInfo.targetSdkVersion.takeIf { it > 0 } ?: minSdk
+
         return ManifestMetadata(
             packageName = packageName,
             versionName = packageInfo.versionName,
             versionCode = packageInfo.longVersionCode,
-            minSdkVersion = appInfo.minSdkVersion,
-            targetSdkVersion = appInfo.targetSdkVersion,
+            minSdkVersion = minSdk,
+            targetSdkVersion = targetSdk,
             compileSdkVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 appInfo.compileSdkVersion.takeIf { it > 0 }
             } else null,
             requestedPermissions = packageInfo.requestedPermissions
+                ?.asSequence()
+                ?.filter { it.isNotBlank() }
                 ?.distinct()
                 ?.sorted()
+                ?.toList()
                 .orEmpty(),
             components = buildList {
-                packageInfo.activities.orEmpty().forEach { add(it.toApkComponent(ComponentType.ACTIVITY, it.permission)) }
-                packageInfo.services.orEmpty().forEach { add(it.toApkComponent(ComponentType.SERVICE, it.permission)) }
-                packageInfo.receivers.orEmpty().forEach { add(it.toApkComponent(ComponentType.RECEIVER, it.permission)) }
+                packageInfo.activities.orEmpty().forEach {
+                    add(it.toApkComponent(ComponentType.ACTIVITY, it.permission))
+                }
+                packageInfo.services.orEmpty().forEach {
+                    add(it.toApkComponent(ComponentType.SERVICE, it.permission))
+                }
+                packageInfo.receivers.orEmpty().forEach {
+                    add(it.toApkComponent(ComponentType.RECEIVER, it.permission))
+                }
                 packageInfo.providers.orEmpty().forEach {
-                    add(it.toApkComponent(ComponentType.PROVIDER, it.readPermission ?: it.writePermission))
+                    add(it.toApkComponent(
+                        ComponentType.PROVIDER,
+                        it.permission ?: it.readPermission ?: it.writePermission
+                    ))
                 }
             }.sortedWith(compareBy({ it.type.ordinal }, { it.name }))
         )
