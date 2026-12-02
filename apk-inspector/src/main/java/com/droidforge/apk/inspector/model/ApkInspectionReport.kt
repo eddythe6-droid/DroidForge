@@ -15,7 +15,22 @@ data class ApkInspectionReport(
     val archiveEntryCount: Int,
     val applicationLabel: String = packageName,
     val nativeLibraries: List<String> = emptyList(),
-    val sha256: String = ""
+    val sha256: String = "",
+    val signing: ApkSigningInfo? = null,
+    val debuggable: Boolean = false,
+    val allowBackup: Boolean? = null,
+    val usesCleartextTraffic: Boolean? = null
+)
+
+data class ApkSigningInfo(
+    val signerCount: Int,
+    val multipleSigners: Boolean,
+    val certificateSubject: String?,
+    val certificateIssuer: String?,
+    val certificateSerialNumber: String?,
+    val certificateSha256: String?,
+    val certificateNotBefore: String?,
+    val certificateNotAfter: String?
 )
 
 data class ApkComponent(
