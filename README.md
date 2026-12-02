@@ -1,30 +1,32 @@
 # DroidForge
 
-DroidForge — Android-приложение для локального анализа APK с русскоязычным интерфейсом.
+DroidForge — Android-мастерская для анализа и безопасной работы с собственными APK и приложениями, на которые у пользователя есть разрешение.
 
-## Технологии
-- Kotlin, Android SDK 35, minSdk 28 (Android 9).
-- Jetpack Compose и Material 3.
-- Модули `:app`, `:core-model` и `:apk-inspector`.
-- JDK 17, Android Gradle Plugin 8.7.3, Gradle 8.9.
+## Платформа
+- Kotlin, Jetpack Compose, Material 3; Android SDK 35, minSdk 28, targetSdk 35.
+- JDK 17, AGP 8.7.3, Gradle 8.9.
+- Модули: `:app`, `:core-model`, `:apk-inspector`; applicationId `com.droidforge.app`.
 
-## Реализовано
-- Тёмный интерфейс на русском языке, адаптированный для смартфонов.
-- Выбор APK через системный Storage Access Framework.
-- Интеграция экрана с реальным `ApkInspector.inspect(uri)`; анализ выполняется на IO dispatcher.
-- Отчёт: application label, package name, version name/code, minSdk, targetSdk и доступный compileSdk.
-- Полный список requested permissions и отдельные списки Activities, Services, Receivers, Providers.
-- ZIP inventory, multidex DEX-файлы, нативные библиотеки и SHA-256 исходного APK.
-- Защищённое чтение архива: лимиты размера/числа записей, проверка путей, дубликатов и compression ratio.
-- История последних 100 анализов и журнал на основе общих `:core-model` LogEvent/OperationId.
+## Реализованные инструменты
+- SAF APK picker, анализ вне UI-потока, bounded copy и SHA-256.
+- ZIP inventory с лимитами размера/записей, проверкой путей, дубликатов и compression ratio.
+- Package metadata, Manifest, SDK, permissions, Activities/Services/Receivers/Providers.
+- Multidex и native library inventory.
+- Каталог установленных приложений, поиск/фильтры и сведения о пакетах.
+- Сравнение APK и обозреватель ресурсов.
+- DEX workbench: строки, типы, классы, методы, поля, prototypes, ограниченный opcode listing и эвристический аудит.
+- История, журнал и JSON export.
 
-## Сборка и тесты
-В среде с JDK 17 и Android SDK 35:
+## Ограничения и следующие этапы
+Opcode listing пока не является полноценным символьным Smali. Эвристический аудит не является антивирусным вердиктом. Безопасное редактирование рабочей копии, сборка и подпись собственных APK остаются следующими этапами. Оригинальные APK не изменяются.
+
+## Сборка
+CI использует JDK 17 и Gradle 8.9:
 ```bash
-gradle :app:testDebugUnitTest :apk-inspector:testDebugUnitTest
-gradle :app:assembleDebug :apk-inspector:assembleDebug
+gradle :app:testDebugUnitTest :apk-inspector:testDebugUnitTest :core-model:testDebugUnitTest --no-daemon
+gradle :app:assembleDebug :apk-inspector:assembleDebug --no-daemon
 ```
-GitHub Actions выполняет те же проверки и публикует APK/AAR как артефакты.
+Смотрите актуальный результат в GitHub Actions. APK готов только после успешной сборки и проверки артефакта.
 
-## Ограничения
-Это статическая инвентаризация APK, а не полный аудит безопасности. JADX, Apktool и Smali пока представлены контрактами и не объявляются подключёнными движками. Реальное тестирование на физическом Android-устройстве выполняется отдельно.
+## Разработка
+Текущий рабочий процесс использует одну ветку — `main`. Подробности: PROJECT_CONTROL.md, ARCHITECTURE.md, DEVELOPMENT_ROADMAP.md.
