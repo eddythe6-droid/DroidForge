@@ -44,4 +44,5 @@ dependencies {
     implementation("androidx.compose.ui:ui-text")
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
 }
