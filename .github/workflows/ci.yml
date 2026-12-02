@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -nE 'developer-[123]|feature/' PROJECT_CONTROL.md TASK_BOARD.md DEVELOPER_STATUS.md; then
+          if grep -nE 'Разработчик №[123]' PROJECT_CONTROL.md TASK_BOARD.md DEVELOPER_STATUS.md; then
             echo "::error::Project control files must describe the single-main workflow."
             exit 1
           fi
