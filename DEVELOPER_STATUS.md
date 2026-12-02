@@ -18,10 +18,11 @@
 
 ## Разработчик №3 — APK-инструменты
 - Задачи: DF-003 / DF-006.
-- Статус: RESEARCH SUBMITTED — PR #4.
-- Результат: подготовлено исследование Android-совместимости JADX/Apktool/Smali и предварительный APK inspection API.
-- Тесты: runtime-совместимость на API 28/35, размеры зависимостей и профили памяти не проверены.
-- Блокеры: требуется реализация собственного APK reader и runtime-spike библиотек.
+- Статус: AUDIT IN PROGRESS — PR #11, ветка `developer-3-apk-tools`.
+- Результат аудита: ограничено потребление памяти при ZIP inventory (не сохраняются все имена, лимит длины/суммы имён); добавлен отдельный лимит бинарного Manifest 16 MiB; исправлено распознавание multidex > 9; provider read/write permissions вынесены в отчёт отдельно; нормализованы SDK defaults; отмена поддержана при ZIP scan; SAF/IO ошибки типизированы.
+- UI contract: добавлен `inspectSafely(uri)`, возвращающий `ApkInspectionResult.Success(report)` или `Failure(error, message)`; UI не должен ловить ожидаемые ошибки вручную. Текущий `MainActivity` всё ещё использует legacy ZIP-only helper, поэтому фактическое переключение экрана на новый API остаётся отдельной интеграционной задачей; layout MainActivity не менялся.
+- Тесты: 19 JVM/JUnit tests PASSED; APK inspector `testDebugUnitTest` и `assembleDebug` PASSED в GitHub Actions run 46815851640. В том же run общие Android unit tests и `assembleDebug` приложения также PASSED; опубликованы AAR `apk-inspector-debug-aar` (artifact 15573810823) и debug APK `droidforge-debug-apk` (artifact 15572198813). Robolectric удалён после проблем скачивания android-all в CI; преобразование Manifest выделено в чистый JVM mapper.
+- Ограничения: реальная binary Manifest parsing на физическом Android 9 устройстве отдельно не инструментирована; JADX/Apktool/Smali engines пока не подключены.
 
 ## Правила статусов
 Исследование/предложение не равно реализации. Не отмечать задачу DONE без кода, тестов и проверяемого результата.
