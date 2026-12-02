@@ -96,7 +96,7 @@ fun InstalledAppsScreen() {
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             singleLine = true, label = { Text("Поиск по названию или пакету") }
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Все", "Пользовательские", "Системные", "Запускаемые").forEach {
                 FilterChip(selected = filter == it, onClick = { filter = it }, label = { Text(it) })
             }
