@@ -112,12 +112,15 @@ fun DexWorkbenchScreen() {
         }
     }
 
-    val currentEntry = dexFiles.getOrNull(selected)\n    val current = currentEntry?.second\n    val bytecode = currentEntry?.third.orEmpty()
+    val currentEntry = dexFiles.getOrNull(selected)
+    val current = currentEntry?.second
+    val bytecode = currentEntry?.third.orEmpty()
     val audit = current?.let { DexAuditAnalyzer.analyze(it) }
     val rows = when (mode) {
         "Классы" -> current?.classes.orEmpty()
         "Методы" -> current?.methods.orEmpty()
-        "Поля" -> current?.fields.orEmpty()\n        "Байт-код" -> bytecode.flatMap { method -> listOf(method.signature) + method.instructions.map { "  " + it } }
+        "Поля" -> current?.fields.orEmpty()
+        "Байт-код" -> bytecode.flatMap { method -> listOf(method.signature) + method.instructions.map { "  " + it } }
         "Аудит" -> audit?.findings.orEmpty().map { "[${it.severity}] ${it.title} — ${it.evidence}" }
         else -> current?.strings.orEmpty()
     }
@@ -174,7 +177,8 @@ fun DexWorkbenchScreen() {
                     MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelMedium
             )
-            if (mode == "Байт-код" && bytecode.isEmpty()) Text("В DEX не найдено доступных code_item либо методы отсутствуют.", color = MaterialTheme.colorScheme.onSurfaceVariant)\n            current.warnings.forEach {
+            if (mode == "Байт-код" && bytecode.isEmpty()) Text("В DEX не найдено доступных code_item либо методы отсутствуют.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            current.warnings.forEach {
                 Text("⚠ $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
