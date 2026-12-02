@@ -20,6 +20,7 @@ import ru.droidforge.dex.DexInspector
 import ru.droidforge.dex.DexSummary
 import ru.droidforge.dex.DexBytecodeDisassembler
 import ru.droidforge.dex.DisassembledMethod
+import ru.droidforge.dex.DexAuditAnalyzer
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipFile
@@ -112,10 +113,12 @@ fun DexWorkbenchScreen() {
     }
 
     val currentEntry = dexFiles.getOrNull(selected)\n    val current = currentEntry?.second\n    val bytecode = currentEntry?.third.orEmpty()
+    val audit = current?.let { DexAuditAnalyzer.analyze(it) }
     val rows = when (mode) {
         "Классы" -> current?.classes.orEmpty()
         "Методы" -> current?.methods.orEmpty()
         "Поля" -> current?.fields.orEmpty()\n        "Байт-код" -> bytecode.flatMap { method -> listOf(method.signature) + method.instructions.map { "  " + it } }
+        "Аудит" -> audit?.findings.orEmpty().map { "[${it.severity}] ${it.title} — ${it.evidence}" }
         else -> current?.strings.orEmpty()
     }
     val filtered = remember(rows, query) {
@@ -125,7 +128,7 @@ fun DexWorkbenchScreen() {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("DEX и код", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Просмотр DEX: строки, классы, поля, методы и дизассемблированные инструкции. " +
+            "Просмотр DEX, дизассемблирование и эвристический аудит поведения/безопасности. " +
                 "Байт-код не запускается, исходный APK не меняется.",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -175,7 +178,7 @@ fun DexWorkbenchScreen() {
                 Text("⚠ $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("Строки", "Классы", "Методы", "Поля", "Байт-код").forEach { tab ->
+                listOf("Строки", "Классы", "Методы", "Поля", "Байт-код", "Аудит").forEach { tab ->
                     FilterChip(mode == tab, { mode = tab; query = "" }, { Text(tab) })
                 }
             }
