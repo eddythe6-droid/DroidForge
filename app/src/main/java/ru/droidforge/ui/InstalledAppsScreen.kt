@@ -189,6 +189,10 @@ private fun InstalledAppCard(app: InstalledApp, onLaunch: () -> Unit, onDetails:
             Text("Обновлено: ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(app.lastUpdateTime))}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(if (app.enabled) "Состояние: включено" else "Состояние: отключено", style = MaterialTheme.typography.labelSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onExportApk) { Text("Сохранить APK") }
+                TextButton(onClick = onExportBundle) { Text("Все APK · ZIP") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (app.hasLaunchIntent) Button(onClick = onLaunch, modifier = Modifier.weight(1f)) { Text("Запустить") }
                 TextButton(onClick = onDetails) { Text("Настройки") }
                 TextButton(onClick = onCopy) { Text("Копировать ID") }
