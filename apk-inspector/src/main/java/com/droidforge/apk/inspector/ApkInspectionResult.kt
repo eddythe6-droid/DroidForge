@@ -14,3 +14,15 @@ sealed interface ApkInspectionResult {
         val message: String
     ) : ApkInspectionResult
 }
+
+/** Pure helper used by ApkInspector and unit-tested without Android framework emulation. */
+internal fun runInspectionSafely(block: () -> ApkInspectionReport): ApkInspectionResult = try {
+    ApkInspectionResult.Success(block())
+} catch (e: ApkInspectionException) {
+    ApkInspectionResult.Failure(e.error, e.message ?: "Не удалось проанализировать APK")
+} catch (e: Exception) {
+    ApkInspectionResult.Failure(
+        ApkInspectionError.IO_FAILURE,
+        e.message ?: "Не удалось проанализировать APK"
+    )
+}
