@@ -105,21 +105,21 @@ object DexBytecodeDisassembler {
                         listing.add("    #" + pc.toString(16) + " .word 0x" + unit.toString(16))
                         pc++; continue
                     }
-                    val operands=(1 until width).joinToString(" ") { n ->
-                        "0x" + u16(b,co+16+(pc+n)*2L).toString(16).padStart(4,'0')
-                    }
-                    val mnemonic=opcodeNames[opcode] ?: when(opcode) {
-                        in 0x2d..0x31 -> "cmp"
-                        in 0x44..0x51 -> "array-op"
-                        in 0x52..0x5f -> "iget/iput"
-                        in 0x60..0x6d -> "sget/sput"
+                    val units = (0 until width).map { n -> u16(b, co + 16 + (pc + n) * 2L) }
+                    val mnemonic = opcodeNames[opcode] ?: when (opcode) {
+                        in 0x2d..0x31 -> listOf("cmpl-float", "cmpg-float", "cmpl-double", "cmpg-double", "cmp-long")[opcode - 0x2d]
+                        in 0x44..0x51 -> "array-${listOf("get", "get-wide", "get-object", "get-boolean", "get-byte", "get-char", "get-short", "put", "put-wide", "put-object", "put-boolean", "put-byte", "put-char", "put-short")[opcode - 0x44]}"
+                        in 0x52..0x5f -> if (opcode < 0x59) "iget" else "iput"
+                        in 0x60..0x6d -> if (opcode < 0x67) "sget" else "sput"
                         in 0x7b..0x8f -> "unary/conversion"
                         in 0x90..0xaf -> "arithmetic"
                         in 0xb0..0xcf -> "arithmetic/2addr"
-                        in 0xd0..0xe2 -> "literal-op"
+                        in 0xd0..0xd7 -> "arithmetic/lit16"
+                        in 0xd8..0xe2 -> "arithmetic/lit8"
                         else -> "opcode-" + opcode.toString(16)
                     }
-                    listing.add("    #" + pc.toString(16).padStart(4,'0') + " " + mnemonic + " " + operands)
+                    val operands = decodeOperands(opcode, units, pc, stringAt = ::stringAt, typeAt = ::typeAt)
+                    listing.add("    #" + pc.toString(16).padStart(4,'0') + " " + mnemonic + if (operands.isEmpty()) "" else " " + operands)
                     pc+=width
                 }
                 result.add(DisassembledMethod(owner+"#"+name+" [access=0x"+access.first.toString(16)+"]",regs,ins,outs,listing))
@@ -128,32 +128,74 @@ object DexBytecodeDisassembler {
         return result
     }
 
-    private fun instructionWidth(op:Int):Int = when(op) {
-        0x00 -> 1
-        in 0x01..0x09 -> if(op==0x02 || op==0x05 || op==0x08) 2 else 1
-        in 0x0a..0x12 -> 1
-        0x13,0x15,0x16,0x19 -> 2
-        0x14,0x17,0x18 -> 3
-        0x1a,0x1c,0x1d,0x1e,0x1f,0x20,0x21,0x22,0x23 -> 2
-        0x1b,0x24,0x25,0x26,0x2a,0x2b,0x2c -> 3
-        0x27,0x28 -> 1
-        0x29 -> 2
-        in 0x2d..0x3d -> 2
-        in 0x3e..0x43 -> 1
-        in 0x44..0x6d -> 2
-        in 0x6e..0x72 -> 3
-        0x73 -> 1
-        in 0x74..0x78 -> 3
-        in 0x79..0x7a -> 1
-        in 0x7b..0xcf -> 1
-        in 0xd0..0xd7 -> 2
-        in 0xd8..0xe2 -> 2
-        in 0xe3..0xf9 -> 2
-        0xfa,0xfb -> 4
-        0xfc,0xfd -> 3
-        0xfe,0xff -> 2
-        else -> 1
+    private fun instructionWidth(op: Int): Int = when (op) {
+        0x00, in 0x0a..0x12, 0x0e, 0x0f, 0x10, 0x11, 0x1d, 0x1e, 0x27, 0x28,
+        0x73, 0x79, 0x7a -> if (op in setOf(0x73, 0x79, 0x7a)) 0 else 1
+        in 0x01..0x09 -> if (op in setOf(0x02, 0x05, 0x08)) 2 else 1
+        0x13, 0x15, 0x16, 0x19, 0x1a, 0x1c, 0x1f, 0x20, 0x22, 0x23,
+        0x29, in 0x2d..0x3d, in 0x44..0x6d, in 0xd0..0xe2 -> 2
+        0x14, 0x17, 0x18, 0x1b, 0x24, 0x25, 0x26, 0x2a, 0x2b, 0x2c,
+        in 0x6e..0x72, in 0x74..0x78 -> 3
+        in 0x7b..0xcf -> if (op in 0x7b..0x8f || op in 0x90..0xaf || op in 0xb0..0xcf) {
+            if (op in 0x7b..0x8f) 1 else 2
+        } else 0
+        0xfa, 0xfb -> 4
+        0xfc, 0xfd, 0xfe, 0xff -> if (op == 0xfc || op == 0xfd) 3 else 2
+        in 0xe3..0xf9 -> 0
+        else -> 0
     }
+
+    private fun decodeOperands(
+        op: Int,
+        u: List<Int>,
+        pc: Int,
+        stringAt: (Long) -> String,
+        typeAt: (Long) -> String
+    ): String {
+        fun signed(value: Int, bits: Int): Int = (value shl (32 - bits)) shr (32 - bits)
+        fun reg(value: Int) = "v$value"
+        fun ref(index: Int, kind: String): String = when (kind) {
+            "string" -> "\"" + stringAt(index.toLong()).replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+            "type" -> typeAt(index.toLong())
+            else -> "#$index"
+        }
+        val first = u[0]
+        val a = (first ushr 8) and 0xf
+        val b = (first ushr 12) and 0xf
+        val aa = first ushr 8
+        return when (op) {
+            in 0x01..0x09 -> if (op == 0x02 || op == 0x05 || op == 0x08) {
+                "${reg(aa)}, ${reg(u[1])}"
+            } else "${reg(a)}, ${reg(b)}"
+            0x0a, 0x0b, 0x0c, 0x0d, 0x0f, 0x10, 0x11, 0x1d, 0x1e, 0x27 -> reg(aa)
+            0x12 -> "${reg(a)}, #${signed(b, 4)}"
+            0x13, 0x16 -> "${reg(aa)}, #${signed(u[1], 16)}"
+            0x14, 0x17 -> "${reg(aa)}, #${(u[1] or (u[2] shl 16)).toLong()}"
+            0x15, 0x19 -> "${reg(aa)}, #${u[1] shl 16}"
+            0x18 -> "${reg(aa)}, #0x${(u[1].toLong() or (u[2].toLong() shl 16) or (u[3].toLong() shl 32) or (u[4].toLong() shl 48)).toString(16)}"
+            0x1a -> "${reg(aa)}, ${ref(u[1], "string")}"
+            0x1b -> "${reg(aa)}, ${ref(u[1] or (u[2] shl 16), "string")}"
+            0x1c, 0x1f, 0x22 -> "${reg(aa)}, ${ref(u[1], "type")}"
+            0x20, 0x23 -> "${reg(a)}, ${reg(b)}, ${if (op == 0x23) ref(u[1], "type") else reg(u[1])}"
+            0x21 -> "${reg(aa)}, ${reg(a)}"
+            0x28 -> ":${pc + signed(aa, 8)}"
+            0x29 -> ":${pc + signed(u[1], 16)}"
+            0x2a -> ":${pc + (u[1] or (u[2] shl 16))}"
+            in 0x32..0x37 -> "${reg(a)}, ${reg(b)}, :${pc + signed(u[1], 16)}"
+            in 0x38..0x3d -> "${reg(aa)}, :${pc + signed(u[1], 16)}"
+            in 0x44..0x51 -> "${reg(aa)}, ${reg(u[1] and 0xff)}, ${reg((u[1] ushr 8) and 0xff)}"
+            in 0x52..0x6d -> "${reg(a)}, ${reg(b)}, field@0x${u[1].toString(16)}"
+            in 0x6e..0x72 -> "method@0x${u[1].toString(16)} args=0x${u[2].toString(16)}"
+            in 0x74..0x78 -> "method@0x${u[1].toString(16)} range=0x${u[2].toString(16)}"
+            in 0x7b..0x8f -> "${reg(a)}, ${reg(b)}"
+            in 0x90..0xaf -> "${reg(aa)}, ${reg(u[1] and 0xff)}, ${reg((u[1] ushr 8) and 0xff)}"
+            in 0xb0..0xcf -> "${reg(a)}, ${reg(b)}"
+            in 0xd0..0xd7 -> "${reg(a)}, ${reg(b)}, #${signed(u[1], 16)}"
+            in 0xd8..0xe2 -> "${reg(aa)}, ${reg(u[1] and 0xff)}, #${signed((u[1] ushr 8), 8)}"
+            else -> u.drop(1).joinToString(" ") { "0x" + it.toString(16).padStart(4, '0') }
+        }
+    }
+
     private fun validTable(c:Long,o:Long,w:Int,size:Long)=c<=200000 && ((c==0L && o==0L)||(c>0 && o>=112 && o%4L==0L && o+c*w<=size))
     private fun u16(b:ByteBuffer,o:Long)=b.getShort(o.toInt()).toInt() and 65535
     private fun u32(b:ByteBuffer,o:Long)=b.getInt(o.toInt()).toLong() and 0xffffffffL
