@@ -145,7 +145,7 @@ class ApkArchiveReader(
         if (name == "classes.dex") return 1
         if (!name.startsWith("classes") || !name.endsWith(".dex")) return null
         val suffix = name.removePrefix("classes").removeSuffix(".dex")
-        if (suffix.length > 9 || suffix.firstOrNull() !in '2'..'9' || suffix.any { !it.isDigit() }) {
+        if (suffix.length > 9 || suffix.isEmpty() || suffix[0] !in '2'..'9' || suffix.any { it !in '0'..'9' }) {
             return null
         }
         return suffix.toIntOrNull()?.takeIf { it >= 2 }
