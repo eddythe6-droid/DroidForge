@@ -92,6 +92,7 @@ private fun PackageInfo.toParsedManifest(applicationLabel: String): ParsedManife
 
     return ParsedManifestMetadata(
         packageName = packageName,
+        applicationLabel = applicationLabel,
         versionName = versionName,
         versionCode = longVersionCode,
         minSdkVersion = appInfo.minSdkVersion,
@@ -127,6 +128,7 @@ internal fun compileSdkVersionForRuntime(runtimeApi: Int, compileSdkVersion: Int
 
 internal data class ParsedManifestMetadata(
     val packageName: String?,
+    val applicationLabel: String? = null,
     val versionName: String?,
     val versionCode: Long,
     val minSdkVersion: Int,
@@ -159,6 +161,7 @@ internal object ManifestMetadataMapper {
 
         return ManifestMetadata(
             packageName = packageName,
+            applicationLabel = parsed.applicationLabel?.takeIf { it.isNotBlank() } ?: packageName,
             versionName = parsed.versionName,
             versionCode = parsed.versionCode,
             minSdkVersion = minSdk,
@@ -196,5 +199,6 @@ data class ManifestMetadata(
     val targetSdkVersion: Int,
     val compileSdkVersion: Int?,
     val requestedPermissions: List<String>,
-    val components: List<ApkComponent>
+    val components: List<ApkComponent>,
+    val applicationLabel: String = packageName
 )
