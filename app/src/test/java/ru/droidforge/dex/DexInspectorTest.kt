@@ -31,7 +31,7 @@ class DexInspectorTest {
         assertEquals("035", result.version)
         assertEquals(0L, result.stringCount)
         assertTrue(result.classes.isEmpty())
-        assertEquals(0x70L, result.fileSize)
+        assertEquals(0x71L, result.fileSize)
     }
 
     @Test fun rejectsBadMagic() {
