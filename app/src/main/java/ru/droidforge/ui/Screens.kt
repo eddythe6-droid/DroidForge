@@ -111,7 +111,7 @@ fun HomeScreen(uri: android.net.Uri?, busy: Boolean, progressLabel: String, erro
 
 @Composable
 fun ResultsScreen(report: ApkInspectionReport, onBack: () -> Unit) {
-    var section by remember { mutableIntStateOf(0) }
+    var section by remember(report.sha256) { mutableIntStateOf(0) }
     val sections = listOf("Обзор", "Разрешения", "Активности", "Сервисы", "Приёмники", "Провайдеры", "DEX")
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
