@@ -36,6 +36,36 @@ class DexAuditAnalyzerTest {
         assertTrue(report.findings.any { it.category == "Отладка" })
     }
 
+    @Test fun detectsAdditionalPrivacyAndDeviceControlIndicators() {
+        val report = DexAuditAnalyzer.analyze(summary(listOf(
+            "android.telephony.SmsManager", "android.provider.ContactsContract",
+            "android.location.LocationManager", "android.hardware.camera2.CameraManager",
+            "android.content.ClipboardManager", "android.net.VpnService",
+            "android.app.admin.DevicePolicyManager", "android.service.notification.NotificationListenerService"
+        )))
+        val categories = report.findings.map { it.category }.toSet()
+        assertTrue(categories.contains("SMS и звонки"))
+        assertTrue(categories.contains("Контакты"))
+        assertTrue(categories.contains("Геолокация"))
+        assertTrue(categories.contains("Камера и микрофон"))
+        assertTrue(categories.contains("Буфер обмена"))
+        assertTrue(categories.contains("VPN и прокси"))
+        assertTrue(categories.contains("Администратор устройства"))
+        assertTrue(categories.contains("Уведомления"))
+    }
+
+    @Test fun jsonEscapesControlCharactersAndQuotes() {
+        val report = DexAuditAnalyzer.analyze(summary(listOf("Class.forName")))
+        val json = report.copy(findings = listOf(
+            DexFinding("test", "low", "quote \" slash \\ tab\\t", "line\\nbreak", "ok")
+        )).toJson()
+        assertTrue(json.contains("\\\""))
+        assertTrue(json.contains("\\\\"))
+        assertTrue(json.contains("\\n"))
+        assertTrue(json.startsWith("{"))
+        assertTrue(json.endsWith("}"))
+    }
+
     @Test fun emptyInputProducesCleanReport() {
         val report = DexAuditAnalyzer.analyze(summary(emptyList()))
         assertTrue(report.findings.isEmpty())
