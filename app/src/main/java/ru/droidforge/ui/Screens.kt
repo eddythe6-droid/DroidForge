@@ -192,6 +192,18 @@ private fun Overview(report: ApkInspectionReport) {
                 InfoRow("Compile SDK", report.compileSdkVersion?.toString() ?: "недоступен на этой версии Android")
                 InfoRow("Размер APK", formatBytes(report.fileSizeBytes))
                 InfoRow("Элементов архива", report.archiveEntryCount.toString())
+                InfoRow("Режим отладки", if (report.debuggable) "Включён" else "Выключен")
+                InfoRow("Резервное копирование", report.allowBackup?.let { if (it) "Разрешено" else "Запрещено" } ?: "Недоступно")
+                InfoRow("Cleartext-трафик", report.usesCleartextTraffic?.let { if (it) "Разрешён" else "Запрещён" } ?: "Недоступно")
+                report.signing?.let { signing ->
+                    Spacer(Modifier.height(8.dp))
+                    Text("Подпись и сертификат", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    InfoRow("Подписантов", signing.signerCount.toString())
+                    InfoRow("Субъект", signing.certificateSubject ?: "неизвестен")
+                    InfoRow("Издатель", signing.certificateIssuer ?: "неизвестен")
+                    InfoRow("SHA-256 сертификата", signing.certificateSha256 ?: "недоступен")
+                    InfoRow("Действителен до", signing.certificateNotAfter ?: "неизвестно")
+                }
             }
         }
         item {
