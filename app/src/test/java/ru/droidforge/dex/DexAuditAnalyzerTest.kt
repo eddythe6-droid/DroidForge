@@ -57,7 +57,7 @@ class DexAuditAnalyzerTest {
     @Test fun jsonEscapesControlCharactersAndQuotes() {
         val report = DexAuditAnalyzer.analyze(summary(listOf("Class.forName")))
         val json = report.copy(findings = listOf(
-            DexFinding("test", "low", "quote \" slash \\ tab\\t", "line\\nbreak", "ok")
+            DexFinding("test", "low", "quote \" slash \\ tab\t", "line\nbreak", "ok")
         )).toJson()
         assertTrue(json.contains("\\\""))
         assertTrue(json.contains("\\\\"))
@@ -70,7 +70,7 @@ class DexAuditAnalyzerTest {
         val report = DexAuditAnalyzer.analyze(summary(emptyList()))
         assertTrue(report.findings.isEmpty())
         assertEquals(0, report.stringCount)
-        assertTrue(report.toText().contains("heuristic static indicators"))
+        assertTrue(report.toText().contains("heuristic static indicators", ignoreCase = true))
         assertTrue(report.toJson().contains("\"findings\""))
     }
 }
