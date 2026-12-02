@@ -91,6 +91,8 @@ class ManifestMetadataMapperTest {
         assertEquals(false, receiverResult.enabled)
         val providerResult = report.components.single { it.type.name == "PROVIDER" }
         assertEquals("com.sample.READ", providerResult.permission)
+        assertEquals("com.sample.READ", providerResult.readPermission)
+        assertEquals("com.sample.WRITE", providerResult.writePermission)
     }
 
     @Test
