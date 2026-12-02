@@ -1,14 +1,17 @@
 # Changelog
 
-## Unreleased
-- Добавлены центральные правила команды и распределение ролей.
-- Добавлены дорожная карта, доска задач, реестр статусов и начальная архитектура.
-- Добавлена GitHub Actions проверка структуры репозитория и Gradle-сборки при появлении Android-проекта.
+## 2026-12-02 — Consolidation
+- Consolidated the current DroidForge app and DEX work into main through PR #26.
+- Closed superseded PRs #23–#25.
+- Standardized the active workflow on one main branch.
+- Expanded CI to test app, APK Inspector and core-model modules before building APK/AAR.
+- Added a CI guard against reintroducing multi-branch instructions.
+- Updated project control, roadmap, architecture and status documents.
 
-
-## Unreleased — Installed apps toolkit
-- Added a device-wide installed application catalog with system/user app classification.
-- Added live search by display name and package identifier, category filters, and update-time sorting.
-- Added app launch, Android system app-details shortcut, and package-name clipboard action.
-- Added version, version code, target SDK, requested permission count, enabled state, and last-update metadata.
-- Added package visibility declaration required for broad installed-app inventory on Android 11+.
+## Existing functionality
+- Russian Jetpack Compose / Material 3 UI.
+- SAF APK selection, bounded inspection, ZIP inventory, Manifest/package metadata.
+- Permissions/components, SHA-256, multidex and native library inventory.
+- Installed-app catalog, APK comparison and resource explorer.
+- DEX strings/types/classes/methods/fields/prototypes, opcode listing and heuristic audit.
+- Operation history, journal and JSON report export.
