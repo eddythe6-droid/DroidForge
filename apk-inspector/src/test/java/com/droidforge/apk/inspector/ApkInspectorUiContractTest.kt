@@ -27,9 +27,10 @@ class ApkInspectorUiContractTest {
         val result = runInspectionSafely { report }
 
         assertTrue(result is ApkInspectionResult.Success)
-        assertSame(report, (result as ApkInspectionResult.Success).report)
-        assertEquals("com.sample.app", result.report.packageName)
-        assertEquals(35, result.report.targetSdkVersion)
+        val success = result as ApkInspectionResult.Success
+        assertSame(report, success.report)
+        assertEquals("com.sample.app", success.report.packageName)
+        assertEquals(35, success.report.targetSdkVersion)
     }
 
     @Test
@@ -42,11 +43,9 @@ class ApkInspectorUiContractTest {
         }
 
         assertTrue(result is ApkInspectionResult.Failure)
-        assertEquals(
-            ApkInspectionError.MANIFEST_PARSE_FAILED,
-            (result as ApkInspectionResult.Failure).error
-        )
-        assertEquals("Manifest не читается", result.message)
+        val failure = result as ApkInspectionResult.Failure
+        assertEquals(ApkInspectionError.MANIFEST_PARSE_FAILED, failure.error)
+        assertEquals("Manifest не читается", failure.message)
     }
 
     @Test
