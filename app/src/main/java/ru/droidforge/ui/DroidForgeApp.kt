@@ -19,6 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.droidforge.apk.inspector.ApkInspectionProgress
+import com.droidforge.apk.inspector.ApkInspectionResult
 import com.droidforge.core.LogLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -70,7 +71,7 @@ fun DroidForgeApp() {
         scope.launch {
             var lastStage: ApkInspectionProgress.Stage? = null
             try {
-                val report = ApkAnalyzer(context.applicationContext).analyze(uri) { progress ->
+                val inspection = ApkAnalyzer(context.applicationContext).analyze(uri) { progress ->
                     if (progress.stage != lastStage) {
                         lastStage = progress.stage
                         val label = when (progress.stage) {
@@ -80,22 +81,32 @@ fun DroidForgeApp() {
                             ApkInspectionProgress.Stage.COMPLETE -> "Анализ завершён"
                         }
                         scope.launch(Dispatchers.Main.immediate) { progressLabel = label }
+                        OperationLog.add(LogLevel.INFO, label.removeSuffix("…"), operationId = operationId)
+                    }
+                }
+                when (inspection) {
+                    is ApkInspectionResult.Success -> {
+                        val report = inspection.report
+                        history.add(report)
                         OperationLog.add(
                             LogLevel.INFO,
-                            label.removeSuffix("…"),
-                            operationId = operationId
+                            "Получены метаданные приложения",
+                            "${report.packageName} • SHA-256: ${report.sha256.take(16)}…",
+                            operationId
+                        )
+                        CurrentReport.value = report
+                        nav.navigate("results")
+                    }
+                    is ApkInspectionResult.Failure -> {
+                        error = inspection.message
+                        OperationLog.add(
+                            LogLevel.ERROR,
+                            "Анализ APK не выполнен: ${inspection.error}",
+                            inspection.message,
+                            operationId
                         )
                     }
                 }
-                history.add(report)
-                OperationLog.add(
-                    LogLevel.INFO,
-                    "Получены метаданные приложения",
-                    "${report.packageName} • SHA-256: ${report.sha256.take(16)}…",
-                    operationId
-                )
-                CurrentReport.value = report
-                nav.navigate("results")
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
