@@ -117,6 +117,25 @@ class ManifestMetadataMapperTest {
     }
 
     @Test
+    @Config(sdk = [28])
+    fun omitsCompileSdkOnAndroidNineRuntime() {
+        val info = PackageInfo().apply {
+            packageName = "com.sample.api28"
+            applicationInfo = ApplicationInfo().apply {
+                minSdkVersion = 28
+                targetSdkVersion = 28
+                compileSdkVersion = 35
+            }
+        }
+
+        val report = ManifestMetadataMapper.from(info)
+
+        assertEquals(28, report.minSdkVersion)
+        assertEquals(28, report.targetSdkVersion)
+        assertNull(report.compileSdkVersion)
+    }
+
+    @Test
     fun failsWithTypedErrorWhenApplicationInfoIsMissing() {
         val info = PackageInfo().apply { packageName = "com.sample.noapp" }
         try {
