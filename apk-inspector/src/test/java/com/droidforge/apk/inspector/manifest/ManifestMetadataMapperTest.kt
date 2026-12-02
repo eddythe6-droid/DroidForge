@@ -13,6 +13,7 @@ class ManifestMetadataMapperTest {
     fun mapsPackageVersionSdkPermissionsAndAllComponentTypes() {
         val parsed = ParsedManifestMetadata(
             packageName = "com.sample.app",
+            applicationLabel = "Sample application",
             versionName = "2.4.1",
             versionCode = 20401L,
             minSdkVersion = 28,
@@ -66,6 +67,7 @@ class ManifestMetadataMapperTest {
         val report = ManifestMetadataMapper.from(parsed)
 
         assertEquals("com.sample.app", report.packageName)
+        assertEquals("Sample application", report.applicationLabel)
         assertEquals("2.4.1", report.versionName)
         assertEquals(20401L, report.versionCode)
         assertEquals(28, report.minSdkVersion)
@@ -110,6 +112,7 @@ class ManifestMetadataMapperTest {
         val report = ManifestMetadataMapper.from(parsed)
 
         assertEquals("com.sample.minimal", report.packageName)
+        assertEquals("com.sample.minimal", report.applicationLabel)
         assertEquals(1, report.minSdkVersion)
         assertEquals(1, report.targetSdkVersion)
         assertTrue(report.requestedPermissions.isEmpty())
