@@ -21,7 +21,9 @@ data class ApkComponent(
     val exported: Boolean,
     val enabled: Boolean,
     val permission: String?,
-    val processName: String?
+    val processName: String?,
+    val readPermission: String? = null,
+    val writePermission: String? = null
 )
 
 enum class ComponentType { ACTIVITY, SERVICE, RECEIVER, PROVIDER }
