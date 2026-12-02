@@ -27,6 +27,7 @@ data class DexSummary(
     val strings: List<String>,
     val classes: List<String>,
     val methods: List<String>,
+    val fields: List<String>,
     val warnings: List<String>
 )
 
@@ -109,6 +110,41 @@ object DexInspector {
             return stringAt(descriptorIndex)
         }
 
+        fun protoSignature(index: Long): String {
+            if (index >= protoCount) return "(?)"
+            val offset = protoOffset + index * 12L
+            val returnType = displayType(typeDescriptor(u32(b, offset + 4)))
+            val parametersOffset = u32(b, offset + 8)
+            if (parametersOffset == 0L) return "()$returnType"
+            if (parametersOffset < HEADER || parametersOffset + 4 > fileSize) {
+                warnings += "Некорректный parameters_off прототипа #$index"
+                return "(?)$returnType"
+            }
+            val count = u32(b, parametersOffset)
+            if (count > 4096L || parametersOffset + 4 + count * 2 > fileSize) {
+                warnings += "Некорректный список параметров прототипа #$index"
+                return "(?)$returnType"
+            }
+            val args = (0 until count.toInt()).joinToString(", ") { n ->
+                displayType(typeDescriptor(u16(b, parametersOffset + 4 + n * 2L).toLong()))
+            }
+            return "($args)$returnType"
+        }
+
+        val fields = ArrayList<String>()
+        if (fieldCount <= MAX_ITEMS) {
+            for (i in 0 until minOf(fieldCount, MAX_NAMES.toLong()).toInt()) {
+                val offset = fieldOffset + i * 8L
+                val owner = u16(b, offset).toLong()
+                val type = u16(b, offset + 2).toLong()
+                val nameIndex = u32(b, offset + 4)
+                if (owner >= typeCount || type >= typeCount || nameIndex >= stringCount)
+                    warnings += "Некорректная запись поля #$i"
+                fields += "${displayType(typeDescriptor(owner))}#${stringAt(nameIndex)}: ${displayType(typeDescriptor(type))}"
+            }
+            if (fieldCount > MAX_NAMES) warnings += "Список полей показан частично ($MAX_NAMES)"
+        }
+
         val classes = ArrayList<String>()
         if (classCount <= MAX_ITEMS) {
             for (i in 0 until minOf(classCount, MAX_NAMES.toLong()).toInt()) {
@@ -129,7 +165,7 @@ object DexInspector {
                 if (owner >= typeCount) warnings += "Некорректный class_idx метода #$i"
                 if (proto >= protoCount) warnings += "Некорректный proto_idx метода #$i"
                 if (nameIndex >= stringCount) warnings += "Некорректный name_idx метода #$i"
-                methods += "${displayType(typeDescriptor(owner))}#${stringAt(nameIndex)}"
+                methods += "${displayType(typeDescriptor(owner))}#${stringAt(nameIndex)}${protoSignature(proto)}"
             }
             if (methodCount > MAX_NAMES) warnings += "Список методов показан частично ($MAX_NAMES)"
         }
@@ -151,7 +187,7 @@ object DexInspector {
             version, fileSize, storedChecksum, storedSignature,
             stringCount, typeCount, protoCount, fieldCount, methodCount, classCount,
             dataSize, dataOffset, linkSize, linkOffset, mapOffset, endian,
-            checksumValid, signatureValid, strings, classes, methods, warnings.distinct()
+            checksumValid, signatureValid, strings, classes, methods, fields, warnings.distinct()
         )
     }
 
