@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -39,6 +40,7 @@ private val tabs = listOf(
     Tab("apps", "Приложения", Icons.Default.Android),
     Tab("compare", "Сравнение", Icons.Default.CompareArrows),
     Tab("resources", "Ресурсы", Icons.Default.FolderOpen),
+    Tab("dex", "DEX", Icons.Default.Code),
     Tab("history", "История", Icons.Default.History),
     Tab("journal", "Журнал", Icons.Default.Terminal)
 )
@@ -181,6 +183,7 @@ fun DroidForgeApp() {
             composable("apps") { InstalledAppsScreen() }
             composable("compare") { ApkComparisonScreen() }
             composable("resources") { ApkResourceExplorerScreen() }
+            composable("dex") { DexWorkbenchScreen() }
             composable("history") { HistoryScreen(history.read()) }
             composable("journal") { JournalScreen() }
             composable("results") {
