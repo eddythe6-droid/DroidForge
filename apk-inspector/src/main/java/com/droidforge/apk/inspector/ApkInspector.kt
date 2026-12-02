@@ -62,18 +62,26 @@ class ApkInspector(
         onProgress: (ApkInspectionProgress) -> Unit = {}
     ): ApkInspectionReport {
         try {
-            val displayName = resolver.query(
-                uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (index >= 0) cursor.getString(index) else null
-                } else null
-            } ?: "selected.apk"
+            val displayName = try {
+                resolver.query(
+                    uri,
+                    arrayOf(OpenableColumns.DISPLAY_NAME),
+                    null,
+                    null,
+                    null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (index >= 0) cursor.getString(index) else null
+                    } else null
+                } ?: "selected.apk"
+            } catch (e: Exception) {
+                throw ApkInspectionException(
+                    ApkInspectionError.SOURCE_UNAVAILABLE,
+                    "Не удалось получить сведения о выбранном APK",
+                    e
+                )
+            }
 
             val tempFile = try {
                 File.createTempFile("droidforge-inspect-", ".apk", cacheDir)
