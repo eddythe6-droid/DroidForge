@@ -206,4 +206,8 @@ private fun copyPackage(context: Context, packageName: String) {
     clipboard.setPrimaryClip(ClipData.newPlainText("package", packageName))
     Toast.makeText(context, "Имя пакета скопировано", Toast.LENGTH_SHORT).show()
 }
-\nprivate fun safeFileName(value: String): String = value.replace(Regex("[^A-Za-z0-9._-]"), "_").take(100).ifBlank { "application" }\n\nprivate fun formatExportBytes(bytes: Long): String = when { bytes >= 1024L * 1024L -> "%.1f MB".format(bytes / (1024.0 * 1024.0)); bytes >= 1024L -> "%.1f KB".format(bytes / 1024.0); else -> "$bytes B" }\n
+
+
+private fun safeFileName(value: String): String = value.replace(Regex("[^A-Za-z0-9._-]"), "_").take(100).ifBlank { "application" }
+
+private fun formatExportBytes(bytes: Long): String = when { bytes >= 1024L * 1024L -> "%.1f MB".format(bytes / (1024.0 * 1024.0)); bytes >= 1024L -> "%.1f KB".format(bytes / 1024.0); else -> "$bytes B" }
