@@ -14,7 +14,8 @@ enum class ApkInspectionError {
     INVALID_ZIP,
     MANIFEST_MISSING,
     MANIFEST_PARSE_FAILED,
-    ANALYSIS_CANCELLED
+    ANALYSIS_CANCELLED,
+    IO_FAILURE
 }
 
 class ApkInspectionException(
