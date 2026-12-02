@@ -118,7 +118,11 @@ class ApkInspector(
                     dexFiles = inventory.dexFiles,
                     nativeLibraries = inventory.nativeLibraries,
                     archiveEntryCount = inventory.entryCount,
-                    sha256 = sha256
+                    sha256 = sha256,
+                    signing = manifest.signing,
+                    debuggable = manifest.debuggable,
+                    allowBackup = manifest.allowBackup,
+                    usesCleartextTraffic = manifest.usesCleartextTraffic
                 )
             } finally {
                 // Best-effort cleanup: this is an app-private cache file, never the source URI.
