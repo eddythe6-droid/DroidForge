@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Terminal
@@ -35,6 +36,7 @@ private data class Tab(val route: String, val label: String, val icon: androidx.
 private val tabs = listOf(
     Tab("home", "Главная", Icons.Default.Home),
     Tab("apps", "Приложения", Icons.Default.Android),
+    Tab("compare", "Сравнение", Icons.Default.CompareArrows),
     Tab("history", "История", Icons.Default.History),
     Tab("journal", "Журнал", Icons.Default.Terminal)
 )
@@ -175,6 +177,7 @@ fun DroidForgeApp() {
                 )
             }
             composable("apps") { InstalledAppsScreen() }
+            composable("compare") { ApkComparisonScreen() }
             composable("history") { HistoryScreen(history.read()) }
             composable("journal") { JournalScreen() }
             composable("results") {
