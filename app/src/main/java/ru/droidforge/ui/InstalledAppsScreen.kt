@@ -5,12 +5,14 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -146,7 +148,7 @@ fun InstalledAppsScreen() {
     }
 
     selected?.let { app ->
-        AppDetailsDialog(app = app, onDismiss = { selected = null }, onCopy = { copyPackage(context, app.packageName) },
+        AppDetailsDialog(app = app, context = context, onDismiss = { selected = null }, onCopy = { copyPackage(context, app.packageName) },
             onSettings = { selected = null; runCatching { repository.openSystemDetails(app.packageName) } })
     }
 }
@@ -197,12 +199,12 @@ private fun InstalledAppCard(
 }
 
 @Composable
-private fun AppDetailsDialog(app: InstalledApp, onDismiss: () -> Unit, onCopy: () -> Unit, onSettings: () -> Unit) {
+private fun AppDetailsDialog(app: InstalledApp, context: Context, onDismiss: () -> Unit, onCopy: () -> Unit, onSettings: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(app.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
-            Column(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()).padding(top = 2.dp)) {
                 DetailLine("Пакет", app.packageName)
                 DetailLine("Версия", "${app.versionName ?: "—"} • code ${app.versionCode}")
                 DetailLine("SDK", "min ${app.minSdk.takeIf { it > 0 } ?: "—"} • target ${app.targetSdk}")
@@ -215,6 +217,7 @@ private fun AppDetailsDialog(app: InstalledApp, onDismiss: () -> Unit, onCopy: (
                 DetailLine("Данные", app.dataDir ?: "недоступны")
                 DetailLine("Native libs", app.nativeLibraryDir ?: "нет данных")
                 Text("Запрошенные разрешения (${app.requestedPermissions.size})", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                if (app.requestedPermissions.isNotEmpty()) TextButton(onClick = { copyPermissions(context, app) }) { Text("Копировать полный список") }
                 if (app.requestedPermissions.isEmpty()) Text("Нет запрошенных разрешений", style = MaterialTheme.typography.bodySmall)
                 else app.requestedPermissions.forEach { permission ->
                     Text("• ${permission.substringAfterLast('.')}", style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -236,6 +239,14 @@ private fun DetailLine(label: String, value: String) {
 
 private fun formatDate(value: Long): String =
     if (value <= 0L) "неизвестно" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(value))
+
+private fun copyPermissions(context: Context, app: InstalledApp) { copyValue(context, app.requestedPermissions.joinToString(separator = "\n")) }
+
+private fun copyValue(context: Context, value: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("DroidForge", value))
+    Toast.makeText(context, "Скопировано в буфер обмена", Toast.LENGTH_SHORT).show()
+}
 
 private fun copyPackage(context: Context, packageName: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
