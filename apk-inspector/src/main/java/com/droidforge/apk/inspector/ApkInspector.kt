@@ -121,6 +121,12 @@ class ApkInspector(
             }
         } catch (e: ApkInspectionException) {
             throw e
+        } catch (e: InterruptedIOException) {
+            throw ApkInspectionException(
+                ApkInspectionError.ANALYSIS_CANCELLED,
+                "Анализ APK прерван",
+                e
+            )
         } catch (e: Exception) {
             throw ApkInspectionException(
                 ApkInspectionError.IO_FAILURE,
