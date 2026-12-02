@@ -18,10 +18,11 @@
 
 ## Разработчик №3 — APK-инструменты
 - Задачи: DF-003 / DF-006.
-- Статус: IMPLEMENTATION SUBMITTED — ветка `developer-3-apk-tools`.
-- Результат: добавлен модуль `:apk-inspector`: потоковое копирование URI с лимитом размера, безопасная ZIP-инвентаризация, multidex, binary Manifest через PackageManager, package/version/SDK/permissions/components, интерфейсы адаптеров JADX/Apktool/Smali.
-- Тесты: GitHub Actions run 46600891620 — APK inspector unit tests PASSED, Android library assembleDebug PASSED; AAR artifact опубликован (apk-inspector-debug-aar). В полном app job run 46600496787 найден отдельный блокер базовой ветки: MainActivity.kt:199 Missing return statement; этот файл не изменялся.
-- Ограничения: MainActivity не изменялась; подключение экрана к API и runtime-spike внешних декомпиляторов остаются отдельными этапами.
+- Статус: AUDIT IN PROGRESS — PR #11, ветка `developer-3-apk-tools`.
+- Результат аудита: ограничено потребление памяти при ZIP inventory (не сохраняются все имена, лимит длины/суммы имён); добавлен отдельный лимит бинарного Manifest 16 MiB; проверяются канонические имена multidex; исправлена обработка provider permissions и SDK defaults; отмена поддержана при ZIP scan; SAF/IO ошибки типизированы.
+- UI contract: добавлен `inspectSafely(uri)`, возвращающий `ApkInspectionResult.Success(report)` или `Failure(error, message)`; UI не должен ловить ожидаемые ошибки вручную. Текущий `MainActivity` всё ещё использует legacy ZIP-only helper, поэтому фактическое переключение экрана на новый API остаётся отдельной интеграционной задачей; layout MainActivity не менялся.
+- Тесты: добавлены проверки multidex ordering, 1,500 ZIP entries, entry count/size/name limits, manifest expansion limit, duplicate entries, path traversal, compression ratio, cancellation, corrupt ZIP, all component types, missing fields, API 28 SDK mapping и UI-safe SAF failure. GitHub Actions для итогового SHA ожидается.
+- Ограничения: реальная binary Manifest parsing на физическом Android 9 устройстве отдельно не инструментирована; JADX/Apktool/Smali engines пока не подключены.
 
 ## Правила статусов
 Исследование/предложение не равно реализации. Не отмечать задачу DONE без кода, тестов и проверяемого результата.
