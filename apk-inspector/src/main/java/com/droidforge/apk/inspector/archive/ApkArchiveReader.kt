@@ -16,44 +16,52 @@ data class ApkArchiveLimits(
         require(maxEntries > 0)
         require(maxTotalUncompressedBytes > 0)
         require(maxSingleEntryBytes > 0)
-        require(maxCompressionRatio >= 1.0)
+        require(maxCompressionRatio.isFinite() && maxCompressionRatio >= 1.0)
     }
 }
 
 data class ApkArchiveInventory(
-    val entryNames: List<String>,
+    val entryCount: Int,
     val dexFiles: List<DexFileInfo>,
     val hasManifest: Boolean
 )
 
-/** Reads ZIP metadata only; it never extracts entries to disk. */
+/**
+ * Reads ZIP central-directory metadata only; it never extracts entries.
+ * The entry names are validated but not retained, keeping memory bounded by DEX count
+ * rather than by the total number/length of arbitrary archive paths.
+ */
 class ApkArchiveReader(
     private val limits: ApkArchiveLimits = ApkArchiveLimits()
 ) {
-    fun read(apk: File): ApkArchiveInventory {
+    fun read(
+        apk: File,
+        isCancelled: () -> Boolean = { Thread.currentThread().isInterrupted }
+    ): ApkArchiveInventory {
         if (!apk.isFile) {
             throw ApkInspectionException(ApkInspectionError.SOURCE_UNAVAILABLE, "APK-файл не найден")
         }
 
         try {
             ZipFile(apk).use { zip ->
-                val names = ArrayList<String>()
+                val seenNames = HashSet<String>()
                 val dex = ArrayList<DexFileInfo>()
-                val seen = HashSet<String>()
+                var entryCount = 0
                 var totalUncompressed = 0L
                 var hasManifest = false
                 val entries = zip.entries()
 
                 while (entries.hasMoreElements()) {
+                    if (isCancelled()) cancelled()
                     val entry = entries.nextElement()
-                    if (names.size >= limits.maxEntries) {
+                    if (entryCount >= limits.maxEntries) {
                         throw ApkInspectionException(
                             ApkInspectionError.TOO_MANY_ENTRIES,
                             "В APK больше ${limits.maxEntries} ZIP-записей"
                         )
                     }
                     validateEntryName(entry.name)
-                    if (!seen.add(entry.name)) {
+                    if (!seenNames.add(entry.name)) {
                         throw ApkInspectionException(
                             ApkInspectionError.DUPLICATE_ENTRY,
                             "Повторяющаяся запись ZIP: ${entry.name}"
@@ -93,15 +101,15 @@ class ApkArchiveReader(
                         }
                     }
 
-                    names += entry.name
+                    entryCount++
                     if (entry.name == "AndroidManifest.xml") hasManifest = true
-                    if (!entry.isDirectory && DEX_PATTERN.matches(entry.name)) {
-                        dex += DexFileInfo(entry.name, size, compressed)
+                    if (!entry.isDirectory) {
+                        dexIndex(entry.name)?.let { dex += DexFileInfo(entry.name, size, compressed) }
                     }
                 }
 
-                dex.sortBy { dexIndex(it.entryName) }
-                return ApkArchiveInventory(names, dex, hasManifest)
+                dex.sortBy { dexIndex(it.entryName) ?: Int.MAX_VALUE }
+                return ApkArchiveInventory(entryCount, dex, hasManifest)
             }
         } catch (e: ApkInspectionException) {
             throw e
@@ -117,7 +125,8 @@ class ApkArchiveReader(
     private fun validateEntryName(name: String) {
         val backslash = 92.toChar()
         val segments = name.replace(backslash, '/').split('/')
-        val unsafe = name.startsWith('/') ||
+        val unsafe = name.isEmpty() ||
+            name.startsWith('/') ||
             name.startsWith(backslash.toString()) ||
             name.contains(backslash) ||
             name.indexOf(0.toChar()) >= 0 ||
@@ -131,10 +140,21 @@ class ApkArchiveReader(
         }
     }
 
-    private fun dexIndex(name: String): Int =
-        name.removePrefix("classes").removeSuffix(".dex").ifEmpty { "1" }.toIntOrNull() ?: Int.MAX_VALUE
+    /** Android multidex convention: classes.dex, classes2.dex, classes3.dex, ... */
+    private fun dexIndex(name: String): Int? {
+        if (name == "classes.dex") return 1
+        if (!name.startsWith("classes") || !name.endsWith(".dex")) return null
+        val suffix = name.removePrefix("classes").removeSuffix(".dex")
+        if (suffix.length > 9 || suffix.firstOrNull() !in '2'..'9' || suffix.any { !it.isDigit() }) {
+            return null
+        }
+        return suffix.toIntOrNull()?.takeIf { it >= 2 }
+    }
 
-    private companion object {
-        val DEX_PATTERN = Regex("classes([0-9]*)[.]dex")
+    private fun cancelled(): Nothing {
+        throw ApkInspectionException(
+            ApkInspectionError.ANALYSIS_CANCELLED,
+            "Анализ APK отменён"
+        )
     }
 }
