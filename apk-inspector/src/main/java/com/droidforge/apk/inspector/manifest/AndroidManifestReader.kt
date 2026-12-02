@@ -94,20 +94,29 @@ internal object ManifestMetadataMapper {
                 packageInfo.providers.orEmpty().forEach {
                     add(it.toApkComponent(
                         ComponentType.PROVIDER,
-                        it.permission ?: it.readPermission ?: it.writePermission
+                        it.readPermission ?: it.writePermission,
+                        it.readPermission,
+                        it.writePermission
                     ))
                 }
             }.sortedWith(compareBy({ it.type.ordinal }, { it.name }))
         )
     }
 
-    private fun ComponentInfo.toApkComponent(type: ComponentType, permissionValue: String?) = ApkComponent(
+    private fun ComponentInfo.toApkComponent(
+        type: ComponentType,
+        permissionValue: String?,
+        readPermissionValue: String? = null,
+        writePermissionValue: String? = null
+    ) = ApkComponent(
         name = name,
         type = type,
         exported = exported,
         enabled = enabled,
         permission = permissionValue,
-        processName = processName
+        processName = processName,
+        readPermission = readPermissionValue,
+        writePermission = writePermissionValue
     )
 }
 
