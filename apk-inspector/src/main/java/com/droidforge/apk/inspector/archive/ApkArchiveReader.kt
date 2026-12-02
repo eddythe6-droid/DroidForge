@@ -10,6 +10,7 @@ data class ApkArchiveLimits(
     val maxEntries: Int = 20_000,
     val maxTotalUncompressedBytes: Long = 1_500L * 1024L * 1024L,
     val maxSingleEntryBytes: Long = 512L * 1024L * 1024L,
+    val maxManifestBytes: Long = 16L * 1024L * 1024L,
     val maxEntryNameBytes: Int = 4_096,
     val maxTotalEntryNameBytes: Long = 16L * 1024L * 1024L,
     val maxCompressionRatio: Double = 200.0
@@ -18,6 +19,7 @@ data class ApkArchiveLimits(
         require(maxEntries > 0)
         require(maxTotalUncompressedBytes > 0)
         require(maxSingleEntryBytes > 0)
+        require(maxManifestBytes > 0)
         require(maxEntryNameBytes > 0)
         require(maxTotalEntryNameBytes > 0)
         require(maxCompressionRatio.isFinite() && maxCompressionRatio >= 1.0)
@@ -89,6 +91,12 @@ class ApkArchiveReader(
                         throw ApkInspectionException(
                             ApkInspectionError.INVALID_ZIP,
                             "Некорректный размер ZIP-записи: ${entry.name}"
+                        )
+                    }
+                    if (entry.name == "AndroidManifest.xml" && size > limits.maxManifestBytes) {
+                        throw ApkInspectionException(
+                            ApkInspectionError.MANIFEST_TOO_LARGE,
+                            "AndroidManifest.xml превышает безопасный лимит"
                         )
                     }
                     if (size > limits.maxSingleEntryBytes) {
