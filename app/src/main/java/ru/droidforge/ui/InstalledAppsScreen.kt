@@ -58,6 +58,7 @@ fun InstalledAppsScreen() {
     var newestFirst by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var exporting by remember { mutableStateOf(false) }
+    var pendingExport by remember { mutableStateOf<InstalledApp?>(null) }
     val apkPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { uri ->
         val selected = pendingExport
         if (uri != null && selected != null) scope.launch {
@@ -80,8 +81,6 @@ fun InstalledAppsScreen() {
         }
         pendingExport = null
     }
-    var pendingExport by remember { mutableStateOf<InstalledApp?>(null) }
-
     suspend fun refresh() {
         loading = true
         apps = withContext(Dispatchers.IO) { repository.load(includeSystem = true) }
