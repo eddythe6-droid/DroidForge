@@ -45,12 +45,23 @@ class AndroidManifestReader(
             "Android не смог разобрать AndroidManifest.xml"
         )
 
-        return ManifestMetadataMapper.from(packageInfo.toParsedManifest())
+        val appInfo = packageInfo.applicationInfo
+            ?: throw ApkInspectionException(
+                ApkInspectionError.MANIFEST_PARSE_FAILED,
+                "В Manifest отсутствует application metadata"
+            )
+        appInfo.sourceDir = apkPath
+        appInfo.publicSourceDir = apkPath
+        val applicationLabel = runCatching {
+            packageManager.getApplicationLabel(appInfo).toString()
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: packageInfo.packageName.orEmpty()
+
+        return ManifestMetadataMapper.from(packageInfo.toParsedManifest(applicationLabel))
     }
 }
 
 /** Android API conversion kept separate from the pure, JVM-testable metadata mapper. */
-private fun PackageInfo.toParsedManifest(): ParsedManifestMetadata {
+private fun PackageInfo.toParsedManifest(applicationLabel: String): ParsedManifestMetadata {
     val appInfo = applicationInfo
         ?: throw ApkInspectionException(
             ApkInspectionError.MANIFEST_PARSE_FAILED,
