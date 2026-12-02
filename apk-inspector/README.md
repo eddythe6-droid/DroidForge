@@ -7,7 +7,7 @@ Android library for read-only inspection of APK files (minSdk 28).
 - Copies a SAF content URI to an app-private temporary file using a bounded stream (default maximum 512 MiB).
 - Supports cancellation while copying and scanning the ZIP central directory.
 - Reads ZIP metadata without extracting entries.
-- Enforces limits for entry count, per-entry and total uncompressed sizes, compression ratio, individual/aggregate entry-name bytes, duplicate names, and unsafe paths.
+- Enforces limits for entry count, per-entry and total uncompressed sizes, a dedicated 16 MiB binary Manifest limit, compression ratio, individual/aggregate entry-name bytes, duplicate names, and unsafe paths.
 - Retains only the entry count and DEX inventory, not every arbitrary ZIP path, to keep report memory bounded.
 - Detects AndroidManifest.xml and standard multidex entries classes.dex, classes2.dex, classes3.dex, ...
 - Uses Android PackageManager.getPackageArchiveInfo to parse the compiled binary Manifest.
