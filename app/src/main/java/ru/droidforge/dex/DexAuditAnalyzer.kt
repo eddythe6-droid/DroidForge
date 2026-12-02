@@ -21,13 +21,21 @@ data class DexAuditReport(
     val cryptoIndicators: List<String>
 ) {
     fun toJson(): String {
-        fun quote(value: String): String {
-            val escaped = value.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t")
-            return "\"" + escaped + "\""
+        fun quote(value: String): String = buildString {
+            append('"')
+            value.forEach { char ->
+                when (char) {
+                    '\\' -> append("\\\\")
+                    '"' -> append("\\\"")
+                    '\b' -> append("\\b")
+                    '\u000C' -> append("\\f")
+                    '\n' -> append("\\n")
+                    '\r' -> append("\\r")
+                    '\t' -> append("\\t")
+                    else -> if (char.code < 0x20) append("\\u%04x".format(char.code)) else append(char)
+                }
+            }
+            append('"')
         }
         val findingJson = findings.joinToString(",\n") { f ->
             "    {\n" +
