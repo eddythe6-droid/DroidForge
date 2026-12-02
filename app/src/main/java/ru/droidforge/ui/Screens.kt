@@ -110,7 +110,7 @@ fun HomeScreen(uri: android.net.Uri?, busy: Boolean, progressLabel: String, erro
 }
 
 @Composable
-fun ResultsScreen(report: ApkInspectionReport, onBack: () -> Unit) {
+fun ResultsScreen(report: ApkInspectionReport, onBack: () -> Unit, onExport: () -> Unit) {
     var section by remember(report.sha256) { mutableIntStateOf(0) }
     val sections = listOf("Обзор", "Разрешения", "Активности", "Сервисы", "Приёмники", "Провайдеры", "DEX")
     Column(Modifier.fillMaxSize()) {
@@ -120,6 +120,7 @@ fun ResultsScreen(report: ApkInspectionReport, onBack: () -> Unit) {
                 Text("Результаты анализа", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(report.sourceName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            TextButton(onClick = onExport) { Text("Экспорт JSON") }
         }
         ScrollableTabRow(selectedTabIndex = section, edgePadding = 8.dp) {
             sections.forEachIndexed { index, label -> Tab(selected = section == index, onClick = { section = index }, text = { Text(label, maxLines = 1) }) }
