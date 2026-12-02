@@ -205,15 +205,26 @@ private fun InfoRow(label: String, value: String) {
 
 @Composable
 private fun PermissionList(report: ApkInspectionReport) {
+    var query by remember(report.sha256) { mutableStateOf("") }
+    val shown = report.requestedPermissions.filter { it.contains(query.trim(), ignoreCase = true) }
     if (report.requestedPermissions.isEmpty()) EmptyListMessage("Запрошенные разрешения не найдены")
-    else LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("Запрошено разрешений: ${report.requestedPermissions.size}", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(report.requestedPermissions) { permission ->
-            Panel(Modifier.fillMaxWidth()) {
-                Text(permission.substringAfterLast('.'), fontWeight = FontWeight.SemiBold)
-                Text(permission, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (permission.substringAfterLast('.').uppercase() in setOf("READ_SMS", "SEND_SMS", "RECORD_AUDIO", "CAMERA", "READ_CONTACTS", "ACCESS_FINE_LOCATION", "REQUEST_INSTALL_PACKAGES")) {
-                    Text("Требует внимания", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
+    else Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        OutlinedTextField(
+            value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("Поиск разрешений") },
+            placeholder = { Text("Например, CAMERA или LOCATION") }
+        )
+        Text("Показано: ${shown.size} из ${report.requestedPermissions.size}", modifier = Modifier.padding(vertical = 8.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        if (shown.isEmpty()) EmptyListMessage("Разрешения по запросу не найдены")
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(shown, key = { it }) { permission ->
+                Panel(Modifier.fillMaxWidth()) {
+                    Text(permission.substringAfterLast('.'), fontWeight = FontWeight.SemiBold)
+                    Text(permission, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (permission.substringAfterLast('.').uppercase() in setOf("READ_SMS", "SEND_SMS", "RECORD_AUDIO", "CAMERA", "READ_CONTACTS", "ACCESS_FINE_LOCATION", "REQUEST_INSTALL_PACKAGES")) {
+                        Text("Требует внимания", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
         }
@@ -222,22 +233,50 @@ private fun PermissionList(report: ApkInspectionReport) {
 
 @Composable
 private fun ComponentList(report: ApkInspectionReport, type: ComponentType, title: String) {
-    val components = report.components.filter { it.type == type }
-    if (components.isEmpty()) EmptyListMessage("$title не обнаружены")
-    else LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("Найдено: ${components.size}", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        itemsIndexed(components, key = { index, component -> "${component.type.name}:${component.name}:$index" }) { _, component ->
-            Panel(Modifier.fillMaxWidth()) {
-                Text(component.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatusBadge(if (component.exported) "Экспортируется" else "Не экспортируется", component.exported)
-                    StatusBadge(if (component.enabled) "Включён" else "Отключён", component.enabled)
+    var query by remember(report.sha256, type) { mutableStateOf("") }
+    var filter by remember(report.sha256, type) { mutableStateOf("Все") }
+    val components = report.components.filter { component ->
+        component.type == type &&
+            (query.isBlank() || component.name.contains(query.trim(), true) ||
+                component.permission.orEmpty().contains(query.trim(), true) ||
+                component.processName.orEmpty().contains(query.trim(), true)) &&
+            when (filter) {
+                "Экспортируемые" -> component.exported
+                "Отключённые" -> !component.enabled
+                else -> true
+            }
+    }
+    val total = report.components.count { it.type == type }
+    if (total == 0) EmptyListMessage("$title не обнаружены")
+    else Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        OutlinedTextField(
+            value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("Поиск компонентов") },
+            placeholder = { Text("Имя, разрешение или процесс") }
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Все", "Экспортируемые", "Отключённые").forEach { value ->
+                FilterChip(selected = filter == value, onClick = { filter = value }, label = { Text(value) })
+            }
+        }
+        Text("Показано: ${components.size} из $total", modifier = Modifier.padding(bottom = 8.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        if (components.isEmpty()) EmptyListMessage("Компоненты по заданным условиям не найдены")
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            itemsIndexed(components, key = { index, component -> "${component.type.name}:${component.name}:$index" }) { _, component ->
+                Panel(Modifier.fillMaxWidth()) {
+                    Text(component.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StatusBadge(if (component.exported) "Экспортируется" else "Не экспортируется", component.exported)
+                        StatusBadge(if (component.enabled) "Включён" else "Отключён", component.enabled)
+                    }
+                    component.permission?.let { InfoRow("Разрешение", it) }
+                    component.readPermission?.let { InfoRow("Разрешение на чтение", it) }
+                    component.writePermission?.let { InfoRow("Разрешение на запись", it) }
+                    component.processName?.let { InfoRow("Процесс", it) }
                 }
-                component.permission?.let { InfoRow("Разрешение", it) }
-                component.readPermission?.let { InfoRow("Разрешение на чтение", it) }
-                component.writePermission?.let { InfoRow("Разрешение на запись", it) }
-                component.processName?.let { InfoRow("Процесс", it) }
             }
         }
     }
