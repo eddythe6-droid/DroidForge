@@ -68,7 +68,7 @@ class AndroidManifestReader(private val packageManager: PackageManager) {
             packageInfo.toParsedManifest(label), signing,
             (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP) != 0 else null,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) appInfo.usesCleartextTraffic else null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC) != 0 else null
         )
     }
 }
