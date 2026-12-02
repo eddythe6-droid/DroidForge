@@ -38,17 +38,20 @@ data class DexAuditReport(
                 "      \"recommendation\": ${quote(f.recommendation)}\n" +
                 "    }"
         }
-        return """{
-  "summary": {
-    "strings": $stringCount,
-    "classes": $classCount,
-    "methods": $methodCount,
-    "fields": $fieldCount
-  },
-  "findings": [
-$ findingJson
-  ]
-}""".replace("$ findingJson", findingJson)
+        return buildString {
+            appendLine("{")
+            appendLine("  \"summary\": {")
+            appendLine("    \"strings\": $stringCount,")
+            appendLine("    \"classes\": $classCount,")
+            appendLine("    \"methods\": $methodCount,")
+            appendLine("    \"fields\": $fieldCount")
+            appendLine("  },")
+            appendLine("  \"findings\": [")
+            append(findingJson)
+            appendLine()
+            appendLine("  ]")
+            appendLine("}")
+        }
     }
 
     fun toText(): String = buildString {
