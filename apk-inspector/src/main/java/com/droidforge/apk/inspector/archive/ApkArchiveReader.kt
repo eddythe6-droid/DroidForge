@@ -29,13 +29,13 @@ data class ApkArchiveLimits(
 data class ApkArchiveInventory(
     val entryCount: Int,
     val dexFiles: List<DexFileInfo>,
-    val hasManifest: Boolean
+    val hasManifest: Boolean,
+    val nativeLibraries: List<String> = emptyList()
 )
 
 /**
  * Reads ZIP central-directory metadata only; it never extracts entries.
- * The entry names are validated but not retained, keeping memory bounded by DEX count
- * rather than by the total number/length of arbitrary archive paths.
+ * The entry names are validated but not retained, keeping memory bounded by DEX/native inventory.
  */
 class ApkArchiveReader(
     private val limits: ApkArchiveLimits = ApkArchiveLimits()
@@ -52,6 +52,7 @@ class ApkArchiveReader(
             ZipFile(apk).use { zip ->
                 val seenNames = HashSet<String>()
                 val dex = ArrayList<DexFileInfo>()
+                val nativeLibraries = ArrayList<String>()
                 var entryCount = 0
                 var totalUncompressed = 0L
                 var totalEntryNameBytes = 0L
@@ -128,11 +129,15 @@ class ApkArchiveReader(
                     if (entry.name == "AndroidManifest.xml") hasManifest = true
                     if (!entry.isDirectory) {
                         dexIndex(entry.name)?.let { dex += DexFileInfo(entry.name, size, compressed) }
+                        if (entry.name.startsWith("lib/") && entry.name.endsWith(".so")) {
+                            nativeLibraries += entry.name
+                        }
                     }
                 }
 
                 dex.sortBy { dexIndex(it.entryName) ?: Int.MAX_VALUE }
-                return ApkArchiveInventory(entryCount, dex, hasManifest)
+                nativeLibraries.sort()
+                return ApkArchiveInventory(entryCount, dex, hasManifest, nativeLibraries)
             }
         } catch (e: ApkInspectionException) {
             throw e
