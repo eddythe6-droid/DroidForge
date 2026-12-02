@@ -19,9 +19,9 @@
 ## Разработчик №3 — APK-инструменты
 - Задачи: DF-003 / DF-006.
 - Статус: AUDIT IN PROGRESS — PR #11, ветка `developer-3-apk-tools`.
-- Результат аудита: ограничено потребление памяти при ZIP inventory (не сохраняются все имена, лимит длины/суммы имён); добавлен отдельный лимит бинарного Manifest 16 MiB; проверяются канонические имена multidex; исправлена обработка provider permissions и SDK defaults; отмена поддержана при ZIP scan; SAF/IO ошибки типизированы.
+- Результат аудита: ограничено потребление памяти при ZIP inventory (не сохраняются все имена, лимит длины/суммы имён); добавлен отдельный лимит бинарного Manifest 16 MiB; исправлено распознавание multidex > 9; provider read/write permissions вынесены в отчёт отдельно; нормализованы SDK defaults; отмена поддержана при ZIP scan; SAF/IO ошибки типизированы.
 - UI contract: добавлен `inspectSafely(uri)`, возвращающий `ApkInspectionResult.Success(report)` или `Failure(error, message)`; UI не должен ловить ожидаемые ошибки вручную. Текущий `MainActivity` всё ещё использует legacy ZIP-only helper, поэтому фактическое переключение экрана на новый API остаётся отдельной интеграционной задачей; layout MainActivity не менялся.
-- Тесты: добавлены проверки multidex ordering, 1,500 ZIP entries, entry count/size/name limits, manifest expansion limit, duplicate entries, path traversal, compression ratio, cancellation, corrupt ZIP, all component types, missing fields, API 28 SDK mapping и UI-safe SAF failure. GitHub Actions для итогового SHA ожидается.
+- Тесты: добавлены проверки multidex ordering, 1,500 ZIP entries, entry count/size/name limits, manifest expansion limit, duplicate entries, path traversal, compression ratio, cancellation, corrupt ZIP, all component types/provider read-write permissions, missing fields, API 28 SDK mapping и UI-safe success/failure. Robolectric удалён после проблем скачивания android-all в CI; преобразование Manifest выделено в чистый JVM mapper. GitHub Actions для итогового SHA ожидается.
 - Ограничения: реальная binary Manifest parsing на физическом Android 9 устройстве отдельно не инструментирована; JADX/Apktool/Smali engines пока не подключены.
 
 ## Правила статусов
