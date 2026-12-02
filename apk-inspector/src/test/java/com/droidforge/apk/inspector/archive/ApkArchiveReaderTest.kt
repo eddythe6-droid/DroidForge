@@ -36,6 +36,24 @@ class ApkArchiveReaderTest {
     }
 
     @Test
+    fun reportsNativeLibrariesByAbi() {
+        val apk = zip(
+            "lib/arm64-v8a/libsample.so" to byteArrayOf(1, 2),
+            "lib/armeabi-v7a/libsample.so" to byteArrayOf(3),
+            "assets/readme.txt" to byteArrayOf(4)
+        )
+        try {
+            val result = ApkArchiveReader().read(apk)
+            assertEquals(
+                listOf("lib/arm64-v8a/libsample.so", "lib/armeabi-v7a/libsample.so").sorted(),
+                result.nativeLibraries
+            )
+        } finally {
+            apk.delete()
+        }
+    }
+
+    @Test
     fun rejectsPathTraversalAndAbsolutePaths() {
         listOf("../outside.txt", "folder/../outside.txt", "/absolute.txt", "C:/outside.txt", "..\\\\outside.txt")
             .forEach { name ->

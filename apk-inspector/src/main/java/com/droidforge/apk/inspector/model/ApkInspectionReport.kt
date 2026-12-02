@@ -12,7 +12,10 @@ data class ApkInspectionReport(
     val requestedPermissions: List<String>,
     val components: List<ApkComponent>,
     val dexFiles: List<DexFileInfo>,
-    val archiveEntryCount: Int
+    val archiveEntryCount: Int,
+    val applicationLabel: String = packageName,
+    val nativeLibraries: List<String> = emptyList(),
+    val sha256: String = ""
 )
 
 data class ApkComponent(

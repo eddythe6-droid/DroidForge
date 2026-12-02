@@ -45,12 +45,23 @@ class AndroidManifestReader(
             "Android не смог разобрать AndroidManifest.xml"
         )
 
-        return ManifestMetadataMapper.from(packageInfo.toParsedManifest())
+        val appInfo = packageInfo.applicationInfo
+            ?: throw ApkInspectionException(
+                ApkInspectionError.MANIFEST_PARSE_FAILED,
+                "В Manifest отсутствует application metadata"
+            )
+        appInfo.sourceDir = apkPath
+        appInfo.publicSourceDir = apkPath
+        val applicationLabel = runCatching {
+            packageManager.getApplicationLabel(appInfo).toString()
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: packageInfo.packageName.orEmpty()
+
+        return ManifestMetadataMapper.from(packageInfo.toParsedManifest(applicationLabel))
     }
 }
 
 /** Android API conversion kept separate from the pure, JVM-testable metadata mapper. */
-private fun PackageInfo.toParsedManifest(): ParsedManifestMetadata {
+private fun PackageInfo.toParsedManifest(applicationLabel: String): ParsedManifestMetadata {
     val appInfo = applicationInfo
         ?: throw ApkInspectionException(
             ApkInspectionError.MANIFEST_PARSE_FAILED,
@@ -81,6 +92,7 @@ private fun PackageInfo.toParsedManifest(): ParsedManifestMetadata {
 
     return ParsedManifestMetadata(
         packageName = packageName,
+        applicationLabel = applicationLabel,
         versionName = versionName,
         versionCode = longVersionCode,
         minSdkVersion = appInfo.minSdkVersion,
@@ -116,6 +128,7 @@ internal fun compileSdkVersionForRuntime(runtimeApi: Int, compileSdkVersion: Int
 
 internal data class ParsedManifestMetadata(
     val packageName: String?,
+    val applicationLabel: String? = null,
     val versionName: String?,
     val versionCode: Long,
     val minSdkVersion: Int,
@@ -148,6 +161,7 @@ internal object ManifestMetadataMapper {
 
         return ManifestMetadata(
             packageName = packageName,
+            applicationLabel = parsed.applicationLabel?.takeIf { it.isNotBlank() } ?: packageName,
             versionName = parsed.versionName,
             versionCode = parsed.versionCode,
             minSdkVersion = minSdk,
@@ -185,5 +199,6 @@ data class ManifestMetadata(
     val targetSdkVersion: Int,
     val compileSdkVersion: Int?,
     val requestedPermissions: List<String>,
-    val components: List<ApkComponent>
+    val components: List<ApkComponent>,
+    val applicationLabel: String = packageName
 )

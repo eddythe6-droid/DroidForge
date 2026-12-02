@@ -10,6 +10,7 @@ import com.droidforge.apk.inspector.model.ApkInspectionReport
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InterruptedIOException
+import java.security.MessageDigest
 
 data class ApkInspectionLimits(
     val maxInputBytes: Long = 512L * 1024L * 1024L,
@@ -87,7 +88,7 @@ class ApkInspector(
             }
 
             try {
-                copyBounded(uri, tempFile, isCancelled, onProgress)
+                val sha256 = copyBounded(uri, tempFile, isCancelled, onProgress)
                 onProgress(ApkInspectionProgress(ApkInspectionProgress.Stage.READING_ARCHIVE))
                 val inventory = ApkArchiveReader(limits.archiveLimits).read(tempFile, isCancelled)
                 if (!inventory.hasManifest) {
@@ -104,6 +105,7 @@ class ApkInspector(
 
                 return ApkInspectionReport(
                     sourceName = displayName,
+                    applicationLabel = manifest.applicationLabel,
                     fileSizeBytes = tempFile.length(),
                     packageName = manifest.packageName,
                     versionName = manifest.versionName,
@@ -114,7 +116,9 @@ class ApkInspector(
                     requestedPermissions = manifest.requestedPermissions,
                     components = manifest.components,
                     dexFiles = inventory.dexFiles,
-                    archiveEntryCount = inventory.entryCount
+                    nativeLibraries = inventory.nativeLibraries,
+                    archiveEntryCount = inventory.entryCount,
+                    sha256 = sha256
                 )
             } finally {
                 // Best-effort cleanup: this is an app-private cache file, never the source URI.
@@ -142,7 +146,8 @@ class ApkInspector(
         destination: File,
         isCancelled: () -> Boolean,
         onProgress: (ApkInspectionProgress) -> Unit
-    ) {
+    ): String {
+        val digest = MessageDigest.getInstance("SHA-256")
         val input = try {
             resolver.openInputStream(uri)
         } catch (e: Exception) {
@@ -169,10 +174,12 @@ class ApkInspector(
                         if (single < 0) break
                         if (total >= limits.maxInputBytes) inputTooLarge()
                         output.write(single)
+                        digest.update(single.toByte())
                         total++
                     } else {
                         if (read.toLong() > limits.maxInputBytes - total) inputTooLarge()
                         output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
                         total += read
                     }
                     onProgress(ApkInspectionProgress(ApkInspectionProgress.Stage.COPYING, total))
@@ -180,6 +187,7 @@ class ApkInspector(
                 output.flush()
             }
         }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
     }
 
     private fun inputTooLarge(): Nothing = throw ApkInspectionException(
