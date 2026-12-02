@@ -87,7 +87,7 @@ class DexBytecodeDisassemblerTest {
         byteArrayOf(0, 0, 1, 0, 0, 1, 0xc0.toByte(), 1).copyInto(bytes, 0xa8)
         b.putShort(0xb0, 2); b.putShort(0xb2, 1); b.putShort(0xb4, 0)
         b.putShort(0xb6, 0); b.putInt(0xb8, 0); b.putInt(0xbc, instructions.size)
-        instructions.forEachIndexed { index, value -> b.putShort(0xc0 + index * 2, value.toInt()) }
+        instructions.forEachIndexed { index, value -> b.putShort(0xc0 + index * 2, value) }
         return bytes
     }
 
