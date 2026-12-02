@@ -1,6 +1,7 @@
 package ru.droidforge.ui
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import com.droidforge.core.LogLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ru.droidforge.data.ApkAnalyzer
 import ru.droidforge.data.HistoryStore
 import ru.droidforge.data.OperationLog
@@ -45,6 +47,25 @@ fun DroidForgeApp() {
     var busy by remember { mutableStateOf(false) }
     var progressLabel by remember { mutableStateOf("Подготовка анализа…") }
     var error by remember { mutableStateOf<String?>(null) }
+
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val report = CurrentReport.value
+        if (uri != null && report != null) {
+            scope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                            it.write(ru.droidforge.data.ApkReportExporter.toJson(report))
+                        } ?: error("Не удалось открыть файл для записи")
+                    }
+                }
+                val message = if (result.isSuccess) "Отчёт сохранён"
+                    else "Ошибка экспорта: " + (result.exceptionOrNull()?.message ?: "неизвестная ошибка")
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -155,7 +176,7 @@ fun DroidForgeApp() {
             composable("journal") { JournalScreen() }
             composable("results") {
                 val report = CurrentReport.value
-                if (report != null) ResultsScreen(report, onBack = { nav.popBackStack() })
+                if (report != null) ResultsScreen(report, onBack = { nav.popBackStack() }, onExport = { exportLauncher.launch("droidforge-report-" + report.packageName + ".json") })
                 else EmptyResultsScreen(onBack = { nav.popBackStack() })
             }
         }
