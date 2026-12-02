@@ -54,11 +54,11 @@ object ApkSecurityAnalyzer {
             it.type != ComponentType.PROVIDER && it.exported && it.enabled && it.permission.isNullOrBlank()
         }.forEach { component ->
             add(SecurityFinding(
-                id = "exported:\${component.type}:\${component.name}",
+                id = "exported:${component.type}:${component.name}",
                 severity = FindingSeverity.MEDIUM,
                 title = "Экспортируемый компонент без общей защиты",
                 description = "Компонент доступен другим приложениям; отдельные ограничения доступа могут отсутствовать.",
-                evidence = "\${component.type}: \${component.name}",
+                evidence = "${component.type}: ${component.name}",
                 recommendation = "Проверьте intent-фильтры и назначьте android:permission, если внешний доступ не требуется."
             ))
         }
@@ -73,7 +73,7 @@ object ApkSecurityAnalyzer {
                 (component.readPermission.isNullOrBlank() || component.writePermission.isNullOrBlank())
         }.forEach { component ->
             add(SecurityFinding(
-                id = "provider:\${component.name}",
+                id = "provider:${component.name}",
                 severity = FindingSeverity.HIGH,
                 title = "Открытый Content Provider",
                 description = "Экспортируемый провайдер не защищает чтение и/или запись разрешениями.",
@@ -87,7 +87,7 @@ object ApkSecurityAnalyzer {
                 severity = FindingSeverity.MEDIUM,
                 title = "Устаревший целевой Android API",
                 description = "Target SDK ниже 28; приложение может не использовать современные ограничения платформы.",
-                evidence = "targetSdkVersion=\${report.targetSdkVersion}",
+                evidence = "targetSdkVersion=${report.targetSdkVersion}",
                 recommendation = "Обновите targetSdkVersion и протестируйте совместимость с актуальными версиями Android."
             ))
         }
