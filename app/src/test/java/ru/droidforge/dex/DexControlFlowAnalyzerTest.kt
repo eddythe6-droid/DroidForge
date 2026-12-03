@@ -32,5 +32,61 @@ class DexControlFlowAnalyzerTest {
         assertTrue(DexControlFlowAnalyzer.analyze(method("not an instruction")).blocks.isEmpty())
     }
 
+
+    @Test fun sequentialInstructionsStayInOneBlock() {
+        val result = DexControlFlowAnalyzer.analyze(method("#0000 nop", "#0001 const/4 v0, #1", "#0002 return-void"))
+        assertEquals(1, result.blocks.size)
+        assertEquals(3, result.blocks.single().instructionCount)
+    }
+
+    @Test fun conditionalBranchKeepsFallThroughEdge() {
+        val result = DexControlFlowAnalyzer.analyze(method("#0000 if-eqz v0, :0002", "#0001 nop", "#0002 return-void"))
+        assertEquals(setOf(1, 2), result.blocks.first().successors.toSet())
+    }
+
+    @Test fun unconditionalJumpHasNoFallThroughEdge() {
+        val result = DexControlFlowAnalyzer.analyze(method("#0000 goto :0002", "#0001 nop", "#0002 return-void"))
+        assertEquals(listOf(2), result.blocks.first().successors)
+    }
+
+    @Test fun throwTerminatesBlock() {
+        val result = DexControlFlowAnalyzer.analyze(method("#0000 throw v0", "#0001 return-void"))
+        assertTrue(result.blocks.first().successors.isEmpty())
+        assertEquals(setOf(0), result.exitAddresses)
+    }
+
+    @Test fun recordsReturnAddressesAsExits() {
+        val result = DexControlFlowAnalyzer.analyze(method("#0000 return-void"))
+        assertEquals(setOf(0), result.exitAddresses)
+    }
+
+    @Test fun ignoresMalformedAddressRows() {
+        val result = DexControlFlowAnalyzer.analyze(method("#zzzz nop", "#0001 return-void"))
+        assertEquals(listOf(1), result.blocks.map { it.startAddress })
+    }
+
+    @Test fun deduplicatesRepeatedInstructionAddresses() {
+        val result = DexControlFlowAnalyzer.analyze(method("#0000 nop", "#0000 return-void"))
+        assertEquals(1, result.blocks.size)
+        assertEquals(1, result.blocks.single().instructionCount)
+    }
+
+    @Test fun reportsBranchTargetsAcrossMethodsIndependently() {
+        val first = DexControlFlowAnalyzer.analyze(method("#0000 goto :0004", "#0001 return-void"))
+        val second = DexControlFlowAnalyzer.analyze(method("#0000 return-void"))
+        assertEquals(setOf(4), first.invalidTargets)
+        assertTrue(second.invalidTargets.isEmpty())
+    }
+
+    @Test fun emptySuccessorListIsStableForTerminalInstruction() {
+        val result = DexControlFlowAnalyzer.analyze(method("#0000 return-void", "#0001 nop"))
+        assertTrue(result.blocks.first().successors.isEmpty())
+    }
+
+    @Test fun switchLikeInstructionCreatesFallThroughBlock() {
+        val result = DexControlFlowAnalyzer.analyze(method("#0000 packed-switch v0, :0003", "#0003 return-void"))
+        assertEquals(listOf(0, 3), result.blocks.map { it.startAddress })
+    }
+
     private fun method(vararg lines: String) = DisassembledMethod("LExample;->run()V", 2, 1, 1, lines.toList())
 }
