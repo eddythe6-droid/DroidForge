@@ -120,12 +120,20 @@ fun DexWorkbenchScreen() {
     val audit = current?.let { DexAuditAnalyzer.analyze(it) }
     val opcodeMetrics = remember(bytecode) { DexOpcodeAnalyzer.analyze(bytecode) }
     val methodMetrics = remember(bytecode) { DexMethodAnalyzer.summarize(bytecode) }
+    val controlFlow = remember(bytecode) { bytecode.map { it to DexControlFlowAnalyzer.analyze(it) } }
     val rows = when (mode) {
         "Классы" -> current?.classes.orEmpty()
         "Методы" -> current?.methods.orEmpty()
         "Поля" -> current?.fields.orEmpty()
         "Байт-код" -> bytecode.flatMap { method -> listOf(method.signature) + method.instructions.map { "  " + it } }
         "Аудит" -> audit?.findings.orEmpty().map { "[${it.severity}] ${it.title} — ${it.evidence}" }
+        "Потоки" -> controlFlow.flatMap { (method, flow) ->
+            listOf("${method.signature} — ${flow.blocks.size} блоков, ${flow.branchTargets.size} целей переходов, ${flow.invalidTargets.size} неверных целей") +
+                flow.blocks.map { block ->
+                    "  #${block.startAddress.toString(16)}–#${block.endAddressExclusive.toString(16)}: ${block.instructionCount} инструкций; " +
+                        "следующие: ${block.successors.joinToString { it.toString(16) }.ifBlank { "нет" }}"
+                } + flow.invalidTargets.map { "  ⚠ неверная цель перехода: #${it.toString(16)}" }
+        }
         "Статистика" -> listOf(
             "Всего инструкций: ${opcodeMetrics.totalInstructions}",
             "Переходы: ${opcodeMetrics.branchInstructions}",
@@ -194,11 +202,12 @@ fun DexWorkbenchScreen() {
                 style = MaterialTheme.typography.labelMedium
             )
             if (mode == "Байт-код" && bytecode.isEmpty()) Text("В DEX не найдено доступных code_item либо методы отсутствуют.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (mode == "Потоки") Text("Статический граф базовых блоков. Адреса и переходы вычислены по дизассемблированным инструкциям; код не исполняется.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             current.warnings.forEach {
                 Text("⚠ $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("Строки", "Классы", "Методы", "Поля", "Байт-код", "Аудит", "Статистика").forEach { tab ->
+                listOf("Строки", "Классы", "Методы", "Поля", "Байт-код", "Потоки", "Аудит", "Статистика").forEach { tab ->
                     FilterChip(mode == tab, { mode = tab; query = "" }, { Text(tab) })
                 }
             }
