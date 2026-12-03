@@ -23,6 +23,7 @@ import ru.droidforge.dex.DisassembledMethod
 import ru.droidforge.dex.DexAuditAnalyzer
 import ru.droidforge.dex.DexOpcodeAnalyzer
 import ru.droidforge.dex.DexMethodAnalyzer
+import ru.droidforge.dex.DexControlFlowAnalyzer
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipFile
