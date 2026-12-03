@@ -9,8 +9,8 @@ class DexControlFlowAnalyzerTest {
         val method = method("#0000 const/4 v0, #1", "#0001 if-eqz v0, :0003", "#0003 return-void")
         val result = DexControlFlowAnalyzer.analyze(method)
         assertEquals(listOf(0, 3), result.blocks.map { it.startAddress })
-        assertEquals(listOf(3, 3), result.blocks.map { it.endAddressExclusive })
-        assertEquals(listOf(1, 0), result.blocks.map { it.instructionCount })
+        assertEquals(listOf(3, 4), result.blocks.map { it.endAddressExclusive })
+        assertEquals(listOf(2, 1), result.blocks.map { it.instructionCount })
         assertEquals(setOf(3), result.branchTargets)
         assertTrue(result.invalidTargets.isEmpty())
     }
