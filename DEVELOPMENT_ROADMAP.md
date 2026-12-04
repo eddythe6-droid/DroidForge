@@ -4,7 +4,7 @@
 ## 0. Основа и интеграция — IN_PROGRESS
 - [x] Kotlin/Compose проект, модули app/core-model/apk-inspector.
 - [x] Единая рабочая ветка main и CI для main.
-- [ ] Подтвердить полный CI после консолидации.
+- [ ] Подтвердить полный CI после текущих изменений.
 - [ ] Очистить устаревшие ветки после проверки интеграции.
 
 ## 1. APK inspection — IN_PROGRESS
@@ -21,16 +21,24 @@
 - [ ] Символьные регистры, branch labels, ссылки и payload decoding.
 - [ ] Расширенные malformed DEX tests.
 
-## 3. Приложения и отчёты — IN_PROGRESS
-- [x] Каталог установленных приложений, поиск, фильтры и сведения.
-- [x] Сравнение APK и обозреватель ресурсов.
-- [x] История, журнал и JSON export.
-- [ ] Проверка сценариев API 28–35.
+## 3. Security Core — IN_PROGRESS
+- [x] Нормализованные модели finding/evidence, категории, severity и confidence.
+- [x] Общий контракт анализатора.
+- [x] Детерминированная сборка отчёта, сортировка и дедупликация.
+- [x] Unit tests базового контракта и интеграция модуля в app/CI.
+- [ ] Миграция существующего Manifest Analyzer на общий контракт.
+- [ ] Подключение DEX findings и общего экрана Security Report.
 
-## 4. Редактирование и выпуск — PLANNED
+## 4. Специализированные аудиторы — PLANNED
+- [ ] Billing Analyzer: обнаружение Billing Library, аудит purchaseToken/validation flow и тестовые сценарии собственных приложений.
+- [ ] Network Inspector: статические сетевые настройки, домены, cleartext и конфигурация TLS.
+- [ ] Advertising SDK Analyzer: обнаружение SDK, adUnitId и проверка тестовой конфигурации.
+- [ ] Secrets Audit: поиск токеноподобных строк с контекстом и контролем false positives.
+- [ ] Runtime Lab: ADB/Logcat и авторизованные диагностические адаптеры.
+
+## 5. Редактирование и выпуск — PLANNED
 - [ ] Рабочая копия, Manifest/resource editor, diff и rollback.
 - [ ] Сборка, подпись и проверка собственных/разрешённых APK.
-- [ ] Расширенный security audit и проверенные Android adapters.
-- [ ] Производительность, device tests и release build.
+- [ ] Производительность, device tests API 28–35 и release build.
 
 DONE требует кода, обработки ошибок, тестов и проверяемой сборки; макеты/заглушки не засчитываются.
