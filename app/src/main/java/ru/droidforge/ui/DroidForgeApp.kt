@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -42,7 +43,8 @@ private val tabs = listOf(
     Tab("resources", "Ресурсы", Icons.Default.FolderOpen),
     Tab("dex", "DEX", Icons.Default.Code),
     Tab("history", "История", Icons.Default.History),
-    Tab("journal", "Журнал", Icons.Default.Terminal)
+    Tab("journal", "Журнал", Icons.Default.Terminal),
+    Tab("modification", "Модиф.", Icons.Default.Build)
 )
 
 @Composable
@@ -186,6 +188,12 @@ fun DroidForgeApp() {
             composable("dex") { DexWorkbenchScreen() }
             composable("history") { HistoryScreen(history.read()) }
             composable("journal") { JournalScreen() }
+            composable("modification") {
+                ModificationLabScreen(
+                    selectedUri = selectedUri,
+                    onChooseApk = { picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream")) }
+                )
+            }
             composable("results") {
                 val report = CurrentReport.value
                 if (report != null) ResultsScreen(report, onBack = { nav.popBackStack() }, onExport = { exportLauncher.launch("droidforge-report-" + report.packageName + ".json") })
