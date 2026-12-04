@@ -26,8 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.droidforge.apk.inspector.model.ApkInspectionReport
 import com.droidforge.apk.inspector.model.ComponentType
-import com.droidforge.apk.inspector.security.ApkSecurityAnalyzer
-import com.droidforge.apk.inspector.security.FindingSeverity
+import com.droidforge.apk.inspector.security.ManifestSecurityAnalyzer
+import com.droidforge.security.core.FindingSeverity as CoreSeverity
 import com.droidforge.core.LogEvent
 import com.droidforge.core.LogLevel
 import ru.droidforge.data.HistoryItem
@@ -142,26 +142,52 @@ fun ResultsScreen(report: ApkInspectionReport, onBack: () -> Unit, onExport: () 
 
 @Composable
 private fun SecurityScreen(report: ApkInspectionReport) {
-    val findings = remember(report.sha256) { ApkSecurityAnalyzer.analyze(report) }
-    val high = findings.count { it.severity == FindingSeverity.HIGH }
-    val medium = findings.count { it.severity == FindingSeverity.MEDIUM }
+    val securityReport = remember(report.sha256) { ManifestSecurityAnalyzer.buildReport(report) }
+    val findings = securityReport.findings
+    val high = findings.count { it.severity == CoreSeverity.CRITICAL || it.severity == CoreSeverity.HIGH }
+    val medium = findings.count { it.severity == CoreSeverity.MEDIUM }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
         item { Panel(Modifier.fillMaxWidth()) {
-            Text("Результаты статической проверки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Единый отчёт безопасности", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Metric("Высокий", high.toString(), Modifier.weight(1f)); Metric("Средний", medium.toString(), Modifier.weight(1f)); Metric("Всего", findings.size.toString(), Modifier.weight(1f))
+                Metric("Высокий", high.toString(), Modifier.weight(1f))
+                Metric("Средний", medium.toString(), Modifier.weight(1f))
+                Metric("Всего", findings.size.toString(), Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
-            Text("Проверки основаны на данных манифеста. Найденный признак не доказывает уязвимость, а отсутствие замечаний не гарантирует безопасность.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Анализатор: ${securityReport.analyzerIds.joinToString()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Проверки основаны на статических данных Manifest. Индикаторы требуют ручной проверки и не доказывают эксплуатацию.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } }
-        items(findings, key = { it.id }) { finding -> Panel(Modifier.fillMaxWidth()) {
-            val severityLabel = when (finding.severity) { FindingSeverity.HIGH -> "ВЫСОКИЙ РИСК"; FindingSeverity.MEDIUM -> "ТРЕБУЕТ ВНИМАНИЯ"; FindingSeverity.LOW -> "НИЗКИЙ РИСК"; FindingSeverity.INFO -> "ИНФОРМАЦИЯ" }
-            Text(severityLabel, color = when (finding.severity) { FindingSeverity.HIGH -> MaterialTheme.colorScheme.error; FindingSeverity.MEDIUM -> MaterialTheme.colorScheme.tertiary; else -> MaterialTheme.colorScheme.secondary }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        items(findings, key = { it.analyzerId + ":" + it.id }) { finding -> Panel(Modifier.fillMaxWidth()) {
+            val severityLabel = when (finding.severity) {
+                CoreSeverity.CRITICAL -> "КРИТИЧЕСКИЙ РИСК"
+                CoreSeverity.HIGH -> "ВЫСОКИЙ РИСК"
+                CoreSeverity.MEDIUM -> "ТРЕБУЕТ ВНИМАНИЯ"
+                CoreSeverity.LOW -> "НИЗКИЙ РИСК"
+                CoreSeverity.INFO -> "ИНФОРМАЦИЯ"
+            }
+            val confidenceLabel = when (finding.confidence) {
+                com.droidforge.security.core.FindingConfidence.CONFIRMED -> "Подтверждено"
+                com.droidforge.security.core.FindingConfidence.HIGH -> "Высокая"
+                com.droidforge.security.core.FindingConfidence.MEDIUM -> "Средняя"
+                com.droidforge.security.core.FindingConfidence.LOW -> "Низкая"
+            }
+            Text(severityLabel, color = when (finding.severity) {
+                CoreSeverity.CRITICAL, CoreSeverity.HIGH -> MaterialTheme.colorScheme.error
+                CoreSeverity.MEDIUM -> MaterialTheme.colorScheme.tertiary
+                else -> MaterialTheme.colorScheme.secondary
+            }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             Text(finding.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(5.dp)); Text(finding.description, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(8.dp)); Text("Доказательство: ${finding.evidence}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp)); Text("Рекомендация: ${finding.recommendation}", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(5.dp))
+            Text(finding.description, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(8.dp))
+            Text("Категория: ${finding.category} • Достоверность: $confidenceLabel", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            finding.evidence.forEach { evidence ->
+                Text("Доказательство (${evidence.source}): ${evidence.value}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("Рекомендация: ${finding.recommendation}", style = MaterialTheme.typography.bodySmall)
         } }
     }
 }
