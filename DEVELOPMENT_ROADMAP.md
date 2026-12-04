@@ -23,22 +23,35 @@
 
 ## 3. Security Core — IN_PROGRESS
 - [x] Нормализованные модели finding/evidence, категории, severity и confidence.
-- [x] Общий контракт анализатора.
-- [x] Детерминированная сборка отчёта, сортировка и дедупликация.
-- [x] Unit tests базового контракта и интеграция модуля в app/CI.
-- [ ] Миграция существующего Manifest Analyzer на общий контракт.
-- [ ] Подключение DEX findings и общего экрана Security Report.
+- [x] Общий контракт анализатора и deterministic report builder.
+- [x] Manifest adapter и отображение findings в UI.
+- [x] DEX adapter с LOW confidence для эвристических индикаторов.
+- [ ] Объединить Manifest + DEX findings на общем экране.
+- [ ] Secrets, Network, Advertising SDK и Billing analyzers.
 
-## 4. Специализированные аудиторы — PLANNED
-- [ ] Billing Analyzer: обнаружение Billing Library, аудит purchaseToken/validation flow и тестовые сценарии собственных приложений.
-- [ ] Network Inspector: статические сетевые настройки, домены, cleartext и конфигурация TLS.
-- [ ] Advertising SDK Analyzer: обнаружение SDK, adUnitId и проверка тестовой конфигурации.
-- [ ] Secrets Audit: поиск токеноподобных строк с контекстом и контролем false positives.
-- [ ] Runtime Lab: ADB/Logcat и авторизованные диагностические адаптеры.
+## 4. APK Modification Lab — IN_PROGRESS
+- [x] Новый `:modification-core` модуль.
+- [x] Изолированная рабочая сессия: оригинал + отдельная рабочая копия.
+- [x] SHA-256 проверка исходника и обеих копий, обнаружение изменений.
+- [x] APK/ZIP validation, лимиты записей/объёма и защита путей.
+- [ ] UI выбора/создания рабочей сессии и состояния оригинала/копии.
+- [ ] Manifest/resource editor с preview, diff и rollback.
+- [ ] Управление рекламной конфигурацией для собственных приложений.
+- [ ] Интеграция проверенного Apktool/Smali toolchain.
+- [ ] Сборка и подпись изменённой собственной APK.
+- [ ] Повторный анализ, сравнение и установка тестовой сборки.
 
-## 5. Редактирование и выпуск — PLANNED
-- [ ] Рабочая копия, Manifest/resource editor, diff и rollback.
-- [ ] Сборка, подпись и проверка собственных/разрешённых APK.
-- [ ] Производительность, device tests API 28–35 и release build.
+## 5. Billing Security Lab — PLANNED
+- [ ] Обнаружение Google Play Billing и сторонних платёжных SDK.
+- [ ] Анализ purchaseToken, подписи, серверной валидации и доверия к локальным флагам.
+- [ ] Тестовый Billing provider/sandbox для отрицательных и повторных сценариев.
+- [ ] Проверка выдачи платного контента только после серверного подтверждения.
+- [ ] Отчёт с доказательствами и конкретными исправлениями.
+
+## 6. Advertising Audit — PLANNED
+- [ ] Обнаружение рекламных SDK, adUnitId и точек показа.
+- [ ] Анализ rewarded callbacks, серверного подтверждения награды и fail-open логики.
+- [ ] Редактирование собственной рекламной конфигурации и сборка тестового APK.
+- [ ] Сравнение поведения до/после и отчёт.
 
 DONE требует кода, обработки ошибок, тестов и проверяемой сборки; макеты/заглушки не засчитываются.
