@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.dp
 import com.droidforge.apk.inspector.model.ApkInspectionReport
 import com.droidforge.apk.inspector.model.ComponentType
 import com.droidforge.apk.inspector.security.ManifestSecurityAnalyzer
+import com.droidforge.apk.inspector.security.AdvertisingSdkAnalyzer
 import com.droidforge.security.core.FindingSeverity as CoreSeverity
+import com.droidforge.security.core.SecurityReportBuilder
 import com.droidforge.core.LogEvent
 import com.droidforge.core.LogLevel
 import ru.droidforge.data.HistoryItem
@@ -142,7 +144,13 @@ fun ResultsScreen(report: ApkInspectionReport, onBack: () -> Unit, onExport: () 
 
 @Composable
 private fun SecurityScreen(report: ApkInspectionReport) {
-    val securityReport = remember(report.sha256) { ManifestSecurityAnalyzer.buildReport(report) }
+    val securityReport = remember(report.sha256) {
+        SecurityReportBuilder.build(
+            targetName = report.packageName,
+            analyzerIds = listOf(ManifestSecurityAnalyzer.id, AdvertisingSdkAnalyzer.id),
+            findings = ManifestSecurityAnalyzer.analyze(report) + AdvertisingSdkAnalyzer.analyze(report)
+        )
+    }
     val findings = securityReport.findings
     val high = findings.count { it.severity == CoreSeverity.CRITICAL || it.severity == CoreSeverity.HIGH }
     val medium = findings.count { it.severity == CoreSeverity.MEDIUM }
@@ -157,7 +165,7 @@ private fun SecurityScreen(report: ApkInspectionReport) {
             }
             Spacer(Modifier.height(8.dp))
             Text("Анализатор: ${securityReport.analyzerIds.joinToString()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Проверки основаны на статических данных Manifest. Индикаторы требуют ручной проверки и не доказывают эксплуатацию.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Включены проверки Manifest и инвентаризация известных рекламных SDK. Наличие SDK не доказывает фактический показ рекламы или уязвимость.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } }
         items(findings, key = { it.analyzerId + ":" + it.id }) { finding -> Panel(Modifier.fillMaxWidth()) {
             val severityLabel = when (finding.severity) {
