@@ -83,6 +83,24 @@ class ApkWorkspaceManagerTest {
         }
     }
 
+
+    @Test fun workspaceCanBeReopenedAfterManagerRecreation() {
+        val root = Files.createTempDirectory("droidforge-workspace-test").toFile()
+        try {
+            val source = createApk(root, "sample.apk")
+            val workspaceRoot = File(root, "workspaces")
+            val created = ApkWorkspaceManager(workspaceRoot).createWorkspace(source, "reopen-001")
+            val reopened = ApkWorkspaceManager(workspaceRoot).openWorkspace(created.id)
+
+            assertEquals(created.originalSha256, reopened.originalSha256)
+            assertTrue(reopened.originalApk.canWrite().not())
+            assertTrue(ApkWorkspaceManager(workspaceRoot).verify(reopened).originalIntact)
+            assertEquals("reopen-001", ApkWorkspaceManager(workspaceRoot).listWorkspaces().first().id)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     private fun createApk(root: File, name: String): File {
         val file = File(root, name)
         ZipOutputStream(file.outputStream()).use { zip ->
