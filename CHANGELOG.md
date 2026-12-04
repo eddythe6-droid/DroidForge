@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — APK Modification Lab UI and persistent workspaces
+- Added a dedicated Modification Lab screen and navigation entry.
+- Added SAF-based APK import, workspace creation, SHA-256 display and integrity verification.
+- Added read-only protection for the original APK and workspace reopening after app/process recreation.
+- Added regression coverage for reopening persisted sessions.
+
 ## 2026-12-04 — APK Modification Lab foundation
 - Added `:modification-core` Android library module and wired it into the app and CI.
 - Added isolated workspaces with a read-only original APK and a separate working copy.
