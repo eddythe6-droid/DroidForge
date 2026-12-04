@@ -1,11 +1,20 @@
 # Changelog
 
+## 2026-12-04 — APK Modification Lab foundation
+- Added `:modification-core` Android library module and wired it into the app and CI.
+- Added isolated workspaces with a read-only original APK and a separate working copy.
+- Added bounded APK/ZIP validation, duplicate/traversal path checks and AndroidManifest presence validation.
+- Added SHA-256 verification, working-copy change detection and cleanup on failed workspace creation.
+- Added unit tests for source immutability, copy integrity, changed-copy detection, invalid archives and duplicate workspace IDs.
+- Documented the next UI/editor/build/sign workflow and authorized Billing/Advertising security test scope.
+
 ## 2026-12-04 — Security Core foundation
 - Added a dedicated `:security-core` Android library module.
 - Added normalized finding/evidence models, finding categories, severity and confidence levels.
 - Added analyzer contract and deterministic report builder with stable ordering and de-duplication.
 - Added unit tests for report ordering, analyzer attribution and informational-only reports.
 - Wired Security Core into app dependencies, Gradle settings and CI test/build tasks.
+- Migrated Manifest findings to Security Core UI and added a DEX adapter that marks heuristic signals LOW confidence.
 - Corrected DEX control-flow test expectation: both throw and the following return instruction are exit addresses.
 
 ## 2026-12-02 — Consolidation
