@@ -21,5 +21,6 @@ android {
 }
 
 dependencies {
+    implementation(project(":security-core"))
     testImplementation(libs.junit)
 }
