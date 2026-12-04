@@ -27,3 +27,6 @@ SAF URI → bounded copy в app-private cache + SHA-256 → ZIP limits/path chec
 
 ## Дальнейшее развитие
 UI workspace и diff/rollback; редактор Manifest/resources; проверенный toolchain для сборки/подписи собственных APK; специализированные Billing, Network и Advertising анализаторы; авторизованные runtime adapters. Все изменения текущего цикла — только в main.
+
+### Monetization audit boundaries
+`BillingFlowAudit` and `AdvertisingSdkAudit` consume bounded DEX identifier/string tables and produce inventory signals only. The billing audit reports purchase-state, acknowledgement and token markers; it treats backend verification as inconclusive when it cannot be proven from client code. These modules do not forge purchases, alter entitlements, patch third-party APKs, or remove monetization. For owned applications, ad-free variants should be produced from source/build configuration and validated with a signed release build.
