@@ -28,3 +28,10 @@
 - Символьная DEX/Smali декодировка и regression suite API 28–35.
 
 Не считать сборку успешной без успешного Actions run; APK не готов без скачанного и проверенного артефакта.
+
+## 2026-12-04 — Monetization security audit
+- Added read-only DEX Billing Flow Audit: inventories BillingClient, purchase-state, token, acknowledgement and server-verification indicators.
+- Server-side verification is explicitly reported as inconclusive when it cannot be established from client DEX; absence of a client marker is not classified as a vulnerability.
+- Added DEX advertising SDK inventory for Google Mobile Ads, Meta Audience Network, AppLovin, Unity Ads, ironSource, Vungle, Chartboost, Pangle, Mintegral and AdColony.
+- Both audits are visible in DEX Workbench → «Аудит» and include bounded evidence. They do not patch purchase logic, alter entitlements, or disable monetization.
+- Added unit tests for billing-flow and advertising SDK indicators; latest CI validation is pending.
