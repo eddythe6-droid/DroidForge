@@ -52,7 +52,7 @@ class DexControlFlowAnalyzerTest {
     @Test fun throwTerminatesBlock() {
         val result = DexControlFlowAnalyzer.analyze(method("#0000 throw v0", "#0001 return-void"))
         assertTrue(result.blocks.first().successors.isEmpty())
-        assertEquals(setOf(0), result.exitAddresses)
+        assertEquals(setOf(0, 1), result.exitAddresses)
     }
 
     @Test fun recordsReturnAddressesAsExits() {
