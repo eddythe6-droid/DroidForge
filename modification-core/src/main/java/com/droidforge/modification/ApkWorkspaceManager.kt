@@ -64,6 +64,9 @@ class ApkWorkspaceManager(
             if (sha256(original) != sourceDigest || sha256(working) != sourceDigest) {
                 throw ApkWorkspaceException("Контрольная сумма копии не совпала с исходным APK")
             }
+            if (!original.setReadOnly()) {
+                throw ApkWorkspaceException("Не удалось защитить оригинал APK от записи")
+            }
             return ApkWorkspace(
                 id = requestedId,
                 directory = directory,
@@ -78,6 +81,36 @@ class ApkWorkspaceManager(
             if (failure is ApkWorkspaceException) throw failure
             throw ApkWorkspaceException("Не удалось создать безопасную рабочую копию", failure)
         }
+    }
+
+    /** Reopens an existing session after process/app recreation and revalidates its files. */
+    fun openWorkspace(id: String): ApkWorkspace {
+        if (!ID_PATTERN.matches(id)) throw ApkWorkspaceException("Недопустимый идентификатор рабочей копии")
+        val root = workspaceRoot.canonicalFile
+        val directory = File(root, id).canonicalFile
+        if (directory.parentFile != root || !directory.isDirectory) {
+            throw ApkWorkspaceException("Рабочая сессия не найдена")
+        }
+        val original = File(directory, "original.apk").canonicalFile
+        val working = File(directory, "working-copy.apk").canonicalFile
+        if (original.parentFile != directory || working.parentFile != directory || !original.isFile || !working.isFile) {
+            throw ApkWorkspaceException("Файлы рабочей сессии неполные")
+        }
+        val inventory = inspectArchive(original)
+        val digest = sha256(original)
+        if (!original.setReadOnly()) throw ApkWorkspaceException("Не удалось защитить оригинал APK от записи")
+        return ApkWorkspace(id, directory, original, working, digest, inventory.first, inventory.second)
+    }
+
+    /** Returns valid sessions, newest first; invalid/incomplete folders are ignored. */
+    fun listWorkspaces(): List<ApkWorkspace> {
+        val root = workspaceRoot.canonicalFile
+        if (!root.isDirectory) return emptyList()
+        return root.listFiles()
+            .orEmpty()
+            .filter { it.isDirectory }
+            .mapNotNull { folder -> runCatching { openWorkspace(folder.name) }.getOrNull() }
+            .sortedByDescending { it.directory.lastModified() }
     }
 
     fun verify(workspace: ApkWorkspace): WorkspaceVerification {
