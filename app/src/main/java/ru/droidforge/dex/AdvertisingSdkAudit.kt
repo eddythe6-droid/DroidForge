@@ -33,7 +33,8 @@ object AdvertisingSdkAudit {
             .toList()
         return signatures.mapNotNull { signature ->
             val evidence = corpus.filter { value ->
-                signature.tokens.any { token -> value.contains(token, ignoreCase = true) }
+                val normalized = value.replace('/', '.')
+                signature.tokens.any { token -> normalized.contains(token, ignoreCase = true) }
             }.distinct().take(8)
             if (evidence.isEmpty()) null else AdvertisingSdkMatch(
                 sdkName = signature.name,
