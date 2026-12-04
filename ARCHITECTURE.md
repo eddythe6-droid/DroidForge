@@ -30,3 +30,7 @@ UI workspace и diff/rollback; редактор Manifest/resources; провер
 
 ### Monetization audit boundaries
 `BillingFlowAudit` and `AdvertisingSdkAudit` consume bounded DEX identifier/string tables and produce inventory signals only. The billing audit reports purchase-state, acknowledgement and token markers; it treats backend verification as inconclusive when it cannot be proven from client code. These modules do not forge purchases, alter entitlements, patch third-party APKs, or remove monetization. For owned applications, ad-free variants should be produced from source/build configuration and validated with a signed release build.
+
+
+## Monetization Scenario Lab
+The app module contains a deterministic, local-only negative-test harness (`ru.droidforge.monetization`). Synthetic purchase and rewarded-ad fixtures are evaluated against an in-memory entitlement ledger. Invalid attempts do not consume tokens/nonces; successful grants are idempotent and replay attempts are rejected. The Compose UI is diagnostic and does not connect to a payment provider or remote backend. A future backend adapter must target an explicitly configured owned-app test environment.

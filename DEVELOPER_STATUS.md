@@ -35,3 +35,10 @@
 - Added DEX advertising SDK inventory for Google Mobile Ads, Meta Audience Network, AppLovin, Unity Ads, ironSource, Vungle, Chartboost, Pangle, Mintegral and AdColony.
 - Both audits are visible in DEX Workbench → «Аудит» and include bounded evidence. They do not patch purchase logic, alter entitlements, or disable monetization.
 - Added unit tests for billing-flow and advertising SDK indicators; latest CI validation is pending.
+
+
+## Monetization Scenario Lab (2026-12-04)
+- Added executable local purchase entitlement policy tests using synthetic fixtures: pending, invalid signature, package/product mismatch, refund, expiry, missing server verification, replay and missing acknowledgement warning.
+- Added rewarded-ad grant policy tests: client-only callback rejection, server validation/signature, amount mismatch and nonce replay protection.
+- Added a Russian Compose screen with per-scenario expected/actual decisions and rerun action.
+- This is a deterministic local policy harness, not a live backend integration; no real purchase or payment-provider transaction is generated.

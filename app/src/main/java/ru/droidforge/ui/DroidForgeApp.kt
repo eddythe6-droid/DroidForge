@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -44,7 +45,8 @@ private val tabs = listOf(
     Tab("dex", "DEX", Icons.Default.Code),
     Tab("history", "История", Icons.Default.History),
     Tab("journal", "Журнал", Icons.Default.Terminal),
-    Tab("modification", "Модиф.", Icons.Default.Build)
+    Tab("modification", "Модиф.", Icons.Default.Build),
+    Tab("monetization", "Монетизация", Icons.Default.Payments)
 )
 
 @Composable
@@ -194,6 +196,7 @@ fun DroidForgeApp() {
                     onChooseApk = { picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream")) }
                 )
             }
+            composable("monetization") { MonetizationLabScreen() }
             composable("results") {
                 val report = CurrentReport.value
                 if (report != null) ResultsScreen(report, onBack = { nav.popBackStack() }, onExport = { exportLauncher.launch("droidforge-report-" + report.packageName + ".json") })

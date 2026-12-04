@@ -64,5 +64,6 @@ DONE требует кода, обработки ошибок, тестов и �
 - [x] DEX inventory for common advertising SDK namespaces.
 - [x] DEX billing-flow triage: purchase state, acknowledgement, purchase token and inconclusive backend verification.
 - [ ] Add source/build-variant guidance and release configuration checks for an app owner who wants an ad-free build.
+- [x] Deterministic local purchase/reward negative-test engine with replay, invalid signature, package/product mismatch, pending, refund and expiry fixtures.
 - [ ] Add a repeatable test backend / Play Billing test purchase workflow for owned apps.
 - [ ] Add signed APK rebuild pipeline for legitimate source-level changes and controlled test builds.
