@@ -29,6 +29,7 @@ android {
 dependencies {
     implementation(project(":core-model"))
     implementation(project(":apk-inspector"))
+    implementation(project(":security-core"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
