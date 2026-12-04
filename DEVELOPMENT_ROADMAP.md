@@ -58,3 +58,11 @@
 - [ ] Сравнение поведения до/после и отчёт.
 
 DONE требует кода, обработки ошибок, тестов и проверяемой сборки; макеты/заглушки не засчитываются.
+
+### Monetization security work (2026-12-04)
+- [x] Manifest inventory for common advertising and billing SDK declarations.
+- [x] DEX inventory for common advertising SDK namespaces.
+- [x] DEX billing-flow triage: purchase state, acknowledgement, purchase token and inconclusive backend verification.
+- [ ] Add source/build-variant guidance and release configuration checks for an app owner who wants an ad-free build.
+- [ ] Add a repeatable test backend / Play Billing test purchase workflow for owned apps.
+- [ ] Add signed APK rebuild pipeline for legitimate source-level changes and controlled test builds.
