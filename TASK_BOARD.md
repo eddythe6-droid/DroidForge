@@ -17,3 +17,6 @@
 | DF-011 | P1 | Billing security audit и controlled sandbox | PLANNED |
 | DF-012 | P2 | Network Inspector, Secrets Audit и runtime diagnostics | PLANNED |
 | DF-013 | P2 | Удаление старых веток после проверки интеграции | BLOCKED — delete-ref action недоступен |
+| DF-015 | P1 | Read-only DEX billing-flow security audit | DONE — awaiting CI |
+| DF-016 | P1 | DEX advertising SDK inventory | DONE — awaiting CI |
+| DF-017 | P1 | Source/build-variant ad configuration audit and owned-app test workflow | NEXT |
