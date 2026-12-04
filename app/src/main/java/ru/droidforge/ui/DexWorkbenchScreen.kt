@@ -21,6 +21,7 @@ import ru.droidforge.dex.DexSummary
 import ru.droidforge.dex.DexBytecodeDisassembler
 import ru.droidforge.dex.DisassembledMethod
 import ru.droidforge.dex.DexAuditAnalyzer
+import ru.droidforge.dex.BillingFlowAudit
 import ru.droidforge.dex.DexOpcodeAnalyzer
 import ru.droidforge.dex.DexMethodAnalyzer
 import ru.droidforge.dex.DexControlFlowAnalyzer
@@ -119,6 +120,7 @@ fun DexWorkbenchScreen() {
     val current = currentEntry?.second
     val bytecode = currentEntry?.third.orEmpty()
     val audit = current?.let { DexAuditAnalyzer.analyze(it) }
+    val billingAudit = current?.let { BillingFlowAudit.analyze(it) }
     val opcodeMetrics = remember(bytecode) { DexOpcodeAnalyzer.analyze(bytecode) }
     val methodMetrics = remember(bytecode) { DexMethodAnalyzer.summarize(bytecode) }
     val controlFlow = remember(bytecode) { bytecode.map { it to DexControlFlowAnalyzer.analyze(it) } }
@@ -127,7 +129,7 @@ fun DexWorkbenchScreen() {
         "Методы" -> current?.methods.orEmpty()
         "Поля" -> current?.fields.orEmpty()
         "Байт-код" -> bytecode.flatMap { method -> listOf(method.signature) + method.instructions.map { "  " + it } }
-        "Аудит" -> audit?.findings.orEmpty().map { "[${it.severity}] ${it.title} — ${it.evidence}" }
+        "Аудит" -> audit?.findings.orEmpty().map { "[${it.severity}] ${it.title} — ${it.evidence}" } + billingAudit?.toDisplayRows().orEmpty()
         "Потоки" -> controlFlow.flatMap { (method, flow) ->
             listOf("${method.signature} — ${flow.blocks.size} блоков, ${flow.branchTargets.size} целей переходов, ${flow.invalidTargets.size} неверных целей") +
                 flow.blocks.map { block ->
