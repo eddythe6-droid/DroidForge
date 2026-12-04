@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "DroidForge"
-include(":app", ":core-model", ":apk-inspector")
+include(":app", ":core-model", ":apk-inspector", ":security-core")
