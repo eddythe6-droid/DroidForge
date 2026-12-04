@@ -48,9 +48,9 @@ jobs:
       - name: Validate Gradle configuration
         run: gradle tasks --no-daemon
       - name: Run all module unit tests
-        run: gradle :app:testDebugUnitTest :apk-inspector:testDebugUnitTest :core-model:testDebugUnitTest --no-daemon
+        run: gradle :app:testDebugUnitTest :apk-inspector:testDebugUnitTest :core-model:testDebugUnitTest :security-core:testDebugUnitTest --no-daemon
       - name: Assemble debug outputs
-        run: gradle :app:assembleDebug :apk-inspector:assembleDebug --no-daemon
+        run: gradle :app:assembleDebug :apk-inspector:assembleDebug :security-core:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -58,5 +58,6 @@ jobs:
           path: |
             app/build/outputs/apk/debug/*.apk
             apk-inspector/build/outputs/aar/*.aar
+            security-core/build/outputs/aar/*.aar
           if-no-files-found: error
           retention-days: 14
