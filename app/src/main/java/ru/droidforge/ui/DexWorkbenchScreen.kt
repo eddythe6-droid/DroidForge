@@ -22,6 +22,7 @@ import ru.droidforge.dex.DexBytecodeDisassembler
 import ru.droidforge.dex.DisassembledMethod
 import ru.droidforge.dex.DexAuditAnalyzer
 import ru.droidforge.dex.BillingFlowAudit
+import ru.droidforge.dex.AdvertisingSdkAudit
 import ru.droidforge.dex.DexOpcodeAnalyzer
 import ru.droidforge.dex.DexMethodAnalyzer
 import ru.droidforge.dex.DexControlFlowAnalyzer
@@ -129,7 +130,7 @@ fun DexWorkbenchScreen() {
         "Методы" -> current?.methods.orEmpty()
         "Поля" -> current?.fields.orEmpty()
         "Байт-код" -> bytecode.flatMap { method -> listOf(method.signature) + method.instructions.map { "  " + it } }
-        "Аудит" -> audit?.findings.orEmpty().map { "[${it.severity}] ${it.title} — ${it.evidence}" } + billingAudit?.toDisplayRows().orEmpty()
+        "Аудит" -> audit?.findings.orEmpty().map { "[${it.severity}] ${it.title} — ${it.evidence}" } + billingAudit?.toDisplayRows().orEmpty() + current?.let { AdvertisingSdkAudit.toDisplayRows(it) }.orEmpty()
         "Потоки" -> controlFlow.flatMap { (method, flow) ->
             listOf("${method.signature} — ${flow.blocks.size} блоков, ${flow.branchTargets.size} целей переходов, ${flow.invalidTargets.size} неверных целей") +
                 flow.blocks.map { block ->
