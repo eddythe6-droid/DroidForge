@@ -30,3 +30,10 @@ gradle :app:assembleDebug :apk-inspector:assembleDebug --no-daemon
 
 ## Разработка
 Текущий рабочий процесс использует одну ветку — `main`. Подробности: PROJECT_CONTROL.md, ARCHITECTURE.md, DEVELOPMENT_ROADMAP.md.
+
+
+## Монетизация и тестирование собственных backend
+- Локальная лаборатория синтетических purchase/reward сценариев.
+- HTTPS тестовый endpoint для проверки серверных решений по контракту docs/MONETIZATION_TEST_ENDPOINT.md.
+- Аудит Gradle-фрагмента на рекламные SDK и шаблоны вариантов withAds/adFree.
+- Вводимый endpoint должен быть отдельной тестовой средой; production маршруты не принимаются клиентом.

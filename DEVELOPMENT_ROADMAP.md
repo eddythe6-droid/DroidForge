@@ -39,7 +39,8 @@
 - [x] Read-only защита оригинала и ручная проверка целостности из UI.
 - [ ] Список и управление несколькими сессиями, diff/rollback.
 - [ ] Manifest/resource editor с preview, diff и rollback.
-- [ ] Управление рекламной конфигурацией для собственных приложений.
+- [x] Базовый аудит Gradle-рекламных зависимостей и шаблон withAds/adFree build flavors с ADS_ENABLED gate (ввод фрагмента вручную).
+- [ ] Автоматический импорт Gradle-файлов проекта и безопасное редактирование конфигурации.
 - [ ] Интеграция проверенного Apktool/Smali toolchain.
 - [ ] Сборка и подпись изменённой собственной APK.
 - [ ] Повторный анализ, сравнение и установка тестовой сборки.
@@ -65,5 +66,6 @@ DONE требует кода, обработки ошибок, тестов и �
 - [x] DEX billing-flow triage: purchase state, acknowledgement, purchase token and inconclusive backend verification.
 - [ ] Add source/build-variant guidance and release configuration checks for an app owner who wants an ad-free build.
 - [x] Deterministic local purchase/reward negative-test engine with replay, invalid signature, package/product mismatch, pending, refund and expiry fixtures.
-- [ ] Add a repeatable test backend / Play Billing test purchase workflow for owned apps.
+- [x] Add an HTTPS-only synthetic-fixture backend test client with test-route guard and response-contract checks.
+- [ ] Add a repeatable Play Billing sandbox workflow using provider test accounts and backend test fixtures.
 - [ ] Add signed APK rebuild pipeline for legitimate source-level changes and controlled test builds.

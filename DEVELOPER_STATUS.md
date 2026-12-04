@@ -42,3 +42,11 @@
 - Added rewarded-ad grant policy tests: client-only callback rejection, server validation/signature, amount mismatch and nonce replay protection.
 - Added a Russian Compose screen with per-scenario expected/actual decisions and rerun action.
 - This is a deterministic local policy harness, not a live backend integration; no real purchase or payment-provider transaction is generated.
+
+
+## Backend test adapter and Ad-Free build audit (2026-12-04)
+- Added HTTPS-only client for an owner-controlled test/sandbox/staging/QA endpoint. It refuses non-HTTPS URLs, URLs containing credentials/query/fragment, and paths without an explicit test-environment marker; redirects are disabled and request/response sizes are bounded.
+- Sends eight synthetic purchase-policy fixtures and validates HTTP status, response scenarioId, testMode=true and expected GRANT/REJECT decision.
+- Added a documented JSON contract in docs/MONETIZATION_TEST_ENDPOINT.md. This adapter does not create provider receipts or contact a payment provider.
+- Added Gradle text audit for common ad SDK dependencies, ADS_ENABLED buildConfigField and conditional initialization; provides withAds/adFree flavor and source-gate templates. It is an advisory scan of supplied text, not an automatic project patch.
+- Added unit tests for endpoint safety validation and Gradle audit rules. CI validation pending.

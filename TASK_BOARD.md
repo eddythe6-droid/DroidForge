@@ -20,4 +20,6 @@
 | DF-015 | P1 | Read-only DEX billing-flow security audit | DONE — awaiting CI |
 | DF-016 | P1 | DEX advertising SDK inventory | DONE — awaiting CI |
 | DF-017 | P1 | Source/build-variant ad configuration audit and owned-app test workflow | NEXT |
-| DF-018 | P1 | Local monetization attack-scenario engine and UI (purchase/reward negative tests) | DONE — awaiting CI |
+| DF-018 | P1 | Local monetization attack-scenario engine and UI (purchase/reward negative tests) | DONE — CI success |
+| DF-019 | P1 | HTTPS synthetic-fixture test backend client and response validation | DONE — awaiting CI |
+| DF-020 | P1 | Gradle ad SDK inventory and adFree/withAds profile templates | DONE — awaiting CI |

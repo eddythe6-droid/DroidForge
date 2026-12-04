@@ -72,7 +72,7 @@ class MonetizationBackendClient(private val connectTimeoutMs:Int=8_000,private v
         require(!uri.host.isNullOrBlank()) { "В URL отсутствует имя хоста." }
         require(uri.userInfo==null && uri.query==null && uri.fragment==null) { "URL не должен содержать логин, пароль, query-параметры или fragment." }
         val path=uri.path.orEmpty().lowercase()
-        require(path.split('/').any { segment -> listOf("test","sandbox","staging","qa").any(segment::contains) }) {
+        require(path.split('/').any { segment -> listOf("test","sandbox","staging","qa").any { marker -> segment == marker || segment.startsWith("$marker-") || segment.startsWith("$marker_") } }) {
             "Путь endpoint должен явно содержать test, sandbox, staging или qa."
         }
         return uri
