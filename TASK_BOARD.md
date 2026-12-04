@@ -10,7 +10,8 @@
 | DF-005 | P1 | Проверка installed apps, comparison и resources | IN_PROGRESS |
 | DF-006 | P1 | Проверка истории, журнала и JSON export | IN_PROGRESS |
 | DF-007 | P1 | APK Modification Lab: isolated workspace core | DONE — awaiting CI |
-| DF-008 | P1 | Modification Lab UI, diff и rollback | IN_PROGRESS |
+| DF-014 | P1 | Modification Lab UI, session restore and original integrity | DONE — awaiting CI |
+| DF-008 | P1 | Diff, rollback и управление несколькими workspace | IN_PROGRESS |
 | DF-009 | P1 | Manifest/resource editor и сборка/подпись APK | PLANNED |
 | DF-010 | P1 | Advertising SDK analyzer и собственная рекламная конфигурация | PLANNED |
 | DF-011 | P1 | Billing security audit и controlled sandbox | PLANNED |
