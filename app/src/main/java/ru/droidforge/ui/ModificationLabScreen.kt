@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,13 @@ fun ModificationLabScreen(selectedUri: Uri?, onChooseApk: () -> Unit) {
     var verification by remember { mutableStateOf<WorkspaceVerification?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        workspace = withContext(Dispatchers.IO) {
+            ApkWorkspaceManager(File(context.filesDir, "modification-workspaces")).listWorkspaces().firstOrNull()
+        }
+        if (workspace != null) message = "Восстановлена последняя рабочая сессия."
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
