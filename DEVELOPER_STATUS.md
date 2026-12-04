@@ -16,11 +16,11 @@
 - История, журнал и JSON export.
 - Security Core: нормализованные findings/evidence, категории, severity/confidence, analyzer contract и report builder.
 - Manifest Analyzer adapter подключён к общему Security Core; DEX adapter сохраняет LOW confidence для эвристических признаков.
-- APK Modification Lab core: отдельный workspace, read-only оригинал, рабочая копия, SHA-256 и контроль целостности, ZIP validation и лимиты.
+- APK Modification Lab: отдельный экран в навигации; workspace создаётся из выбранного SAF APK, оригинал переводится в read-only, рабочая копия хранится отдельно; SHA-256, ZIP validation, лимиты, восстановление последней сессии после перезапуска и повторная проверка целостности.
 
 ## Открыто
-- Полный Actions run после добавления modification-core.
-- UI рабочей сессии и diff/rollback.
+- Полный Actions run после добавления Modification Lab UI и восстановления сессий.
+- Diff/rollback и история нескольких рабочих сессий.
 - Manifest/resource editor.
 - Проверенный APK decode/build/sign toolchain.
 - Advertising SDK analyzer и безопасная конфигурация рекламы в собственных приложениях.
